@@ -1,0 +1,351 @@
+/* HR Module Custom Styles */
+
+.card {
+    border-radius: 0.5rem;
+}
+
+.card-header {
+    background-color: #f8f9fc;
+    border-bottom: 1px solid #e3e6f0;
+}
+
+.border-left-primary {
+    border-left: 0.25rem solid #4e73df !important;
+}
+
+.border-left-success {
+    border-left: 0.25rem solid #1cc88a !important;
+}
+
+.border-left-info {
+    border-left: 0.25rem solid #36b9cc !important;
+}
+
+.border-left-warning {
+    border-left: 0.25rem solid #f6c23e !important;
+}
+
+.border-left-danger {
+    border-left: 0.25rem solid #e74a3b !important;
+}
+
+/* Employee Avatar */
+.employee-avatar {
+    width: 100px;
+    height: 100px;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 3px solid #fff;
+    box-shadow: 0 0 10px rgba(0,0,0,0.1);
+}
+
+/* Leave Request Status */
+.leave-status-pending {
+    background-color: #ffc107;
+    color: #000;
+}
+
+.leave-status-approved {
+    background-color: #28a745;
+    color: #fff;
+}
+
+.leave-status-cancelled {
+    background-color: #6c757d;
+    color: #fff;
+}
+
+/* Department Tree */
+.department-tree {
+    list-style: none;
+    padding-left: 0;
+}
+
+.department-tree li {
+    padding: 5px 0;
+}
+
+.department-tree ul {
+    list-style: none;
+    padding-left: 20px;
+    border-left: 2px solid #e3e6f0;
+    margin-left: 10px;
+}
+
+/* Employee Card */
+.employee-card {
+    transition: transform 0.2s;
+}
+
+.employee-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+/* Timeline */
+.timeline {
+    position: relative;
+    padding: 20px 0;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background: #e3e6f0;
+    transform: translateX(-50%);
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 30px;
+}
+
+.timeline-item::after {
+    content: '';
+    display: table;
+    clear: both;
+}
+
+.timeline-badge {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #fff;
+    border: 3px solid #4e73df;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+}
+
+.timeline-panel {
+    width: 45%;
+    float: left;
+    padding: 15px;
+    background: #fff;
+    border: 1px solid #e3e6f0;
+    border-radius: 0.5rem;
+    box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+}
+
+.timeline-item:nth-child(even) .timeline-panel {
+    float: right;
+}
+
+/* Document List */
+.document-item {
+    padding: 15px;
+    border: 1px solid #e3e6f0;
+    border-radius: 0.5rem;
+    margin-bottom: 10px;
+    transition: all 0.3s;
+}
+
+.document-item:hover {
+    background-color: #f8f9fc;
+    border-color: #4e73df;
+}
+
+.document-icon {
+    font-size: 2rem;
+    color: #4e73df;
+}
+
+/* Birthday Card */
+.birthday-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border: none;
+}
+
+.birthday-card .card-body {
+    padding: 2rem;
+}
+
+/* Leave Calendar */
+.leave-calendar {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.leave-calendar th,
+.leave-calendar td {
+    padding: 10px;
+    text-align: center;
+    border: 1px solid #e3e6f0;
+}
+
+.leave-calendar th {
+    background-color: #4e73df;
+    color: white;
+    font-weight: 600;
+}
+
+.leave-calendar .weekend {
+    background-color: #f8f9fc;
+}
+
+.leave-calendar .today {
+    background-color: #fff3cd;
+    font-weight: bold;
+}
+
+.leave-calendar .has-leave {
+    background-color: #d1ecf1;
+    cursor: pointer;
+}
+
+.leave-calendar .has-leave:hover {
+    background-color: #bee5eb;
+}
+
+/* Statistics Cards */
+.stat-card {
+    border-left: 4px solid #4e73df;
+    transition: all 0.3s;
+}
+
+.stat-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+}
+
+.stat-card .stat-icon {
+    font-size: 3rem;
+    opacity: 0.3;
+}
+
+.stat-card .stat-value {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #4e73df;
+}
+
+.stat-card .stat-label {
+    font-size: 0.875rem;
+    text-transform: uppercase;
+    color: #858796;
+    font-weight: 600;
+}
+
+/* Progress Bar Custom */
+.progress-sm {
+    height: 0.5rem;
+}
+
+.progress-md {
+    height: 1rem;
+}
+
+.progress-lg {
+    height: 1.5rem;
+}
+
+/* Badge Custom */
+.badge-custom {
+    padding: 0.5rem 1rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+/* Table Hover Effect */
+.table-hover tbody tr:hover {
+    background-color: #f8f9fc;
+    cursor: pointer;
+}
+
+/* Form Styles */
+.form-control:focus,
+.form-select:focus {
+    border-color: #4e73df;
+    box-shadow: 0 0 0 0.2rem rgba(78, 115, 223, 0.25);
+}
+
+.form-label {
+    font-weight: 600;
+    color: #5a5c69;
+    margin-bottom: 0.5rem;
+}
+
+/* Button Group */
+.btn-group-sm > .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+/* Alert Custom */
+.alert-custom {
+    border-left: 4px solid;
+    border-radius: 0.5rem;
+}
+
+.alert-custom.alert-info {
+    border-left-color: #36b9cc;
+}
+
+.alert-custom.alert-warning {
+    border-left-color: #f6c23e;
+}
+
+.alert-custom.alert-danger {
+    border-left-color: #e74a3b;
+}
+
+.alert-custom.alert-success {
+    border-left-color: #1cc88a;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .timeline::before {
+        left: 20px;
+    }
+    
+    .timeline-badge {
+        left: 20px;
+    }
+    
+    .timeline-panel {
+        width: calc(100% - 60px);
+        float: none !important;
+        margin-left: 60px;
+    }
+    
+    .stat-card .stat-icon {
+        font-size: 2rem;
+    }
+    
+    .stat-card .stat-value {
+        font-size: 1.5rem;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000;
+        page-break-inside: avoid;
+    }
+    
+    .table {
+        border: 1px solid #000;
+    }
+    
+    .table th,
+    .table td {
+        border: 1px solid #000;
+    }
+}
+
