@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Chi tiết Danh mục Công việc{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-folder"></i> Chi tiết Danh mục Công việc</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:category_list' %}">Danh mục Công việc</a></li>
+                    <li class="breadcrumb-item active">{{ category.code }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Thông tin chi tiết</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <tr>
+                            <th width="30%">Mã công việc:</th>
+                            <td><strong>{{ category.code }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Tên công việc:</th>
+                            <td>{{ category.name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Công việc cha:</th>
+                            <td>
+                                {% if category.parent %}
+                                    <a href="{% url 'wp:category_detail' category.parent.pk %}">
+                                        {{ category.parent.code }} - {{ category.parent.name }}
+                                    </a>
+                                {% else %}
+                                    <span class="text-muted">Không có</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Cấp độ:</th>
+                            <td>{{ category.level|get_level_badge }}</td>
+                        </tr>
+                        <tr>
+                            <th>Đường dẫn đầy đủ:</th>
+                            <td>{{ category.get_full_path }}</td>
+                        </tr>
+                        <tr>
+                            <th>Mô tả:</th>
+                            <td>{{ category.description|default:"Không có mô tả" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Thứ tự:</th>
+                            <td>{{ category.order }}</td>
+                        </tr>
+                        <tr>
+                            <th>Trạng thái:</th>
+                            <td>
+                                {% if category.is_active %}
+                                    <span class="badge bg-success">Hoạt động</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Không hoạt động</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Người tạo:</th>
+                            <td>{{ category.created_by.get_full_name|default:category.created_by.username }}</td>
+                        </tr>
+                        <tr>
+                            <th>Ngày tạo:</th>
+                            <td>{{ category.created_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Ngày cập nhật:</th>
+                            <td>{{ category.updated_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                    </table>
+
+                    <div class="d-flex justify-content-between mt-3">
+                        <a href="{% url 'wp:category_list' %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay lại
+                        </a>
+                        <div>
+                            {% if perms.wp.change_workcategory %}
+                            <a href="{% url 'wp:category_edit' category.pk %}" class="btn btn-warning">
+                                <i class="fas fa-edit"></i> Sửa
+                            </a>
+                            {% endif %}
+                            {% if perms.wp.delete_workcategory %}
+                            <a href="{% url 'wp:category_delete' category.pk %}" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Xóa
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danh mục con -->
+            {% if children %}
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-sitemap"></i> Danh mục con ({{ children.count }})</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for child in children %}
+                        <a href="{% url 'wp:category_detail' child.pk %}" class="list-group-item list-group-item-action">
+                            <div class="d-flex w-100 justify-content-between">
+                                <h6 class="mb-1">
+                                    <i class="fas fa-folder"></i> {{ child.code }} - {{ child.name }}
+                                </h6>
+                                <small>{{ child.level|get_level_badge }}</small>
+                            </div>
+                            {% if child.description %}
+                            <p class="mb-1 text-muted">{{ child.description|truncatewords:20 }}</p>
+                            {% endif %}
+                        </a>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Công việc sử dụng danh mục này -->
+            {% if tasks %}
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-tasks"></i> Công việc sử dụng danh mục này</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Chương trình</th>
+                                    <th>Nội dung</th>
+                                    <th>Người thực hiện</th>
+                                    <th>Hạn hoàn thành</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for task in tasks %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td>
+                                        <a href="{% url 'wp:program_detail' task.work_program.pk %}">
+                                            {{ task.work_program.code }}
+                                        </a>
+                                    </td>
+                                    <td>{{ task.content|truncatewords:10 }}</td>
+                                    <td>{{ task.assignee.full_name }}</td>
+                                    <td>{{ task.deadline|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-md-4">
+            <!-- Quick Stats -->
+            <div class="card mb-4">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Thống kê</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <strong>Số danh mục con:</strong>
+                        <span class="badge bg-primary float-end">{{ category.get_children_count }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Số công việc:</strong>
+                        <span class="badge bg-success float-end">{{ tasks.count }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

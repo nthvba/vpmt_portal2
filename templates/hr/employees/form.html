@@ -1,0 +1,487 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">{{ title }}</h1>
+        <a href="{% url 'hr:employee_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        {% if form.non_field_errors %}
+        <div class="alert alert-danger alert-dismissible fade show">
+            {{ form.non_field_errors }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endif %}
+
+        <!-- Account Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Thông tin tài khoản</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.user.label }}</label>
+                        {{ form.user }}
+                        {% if form.user.errors %}
+                        <div class="text-danger small">{{ form.user.errors }}</div>
+                        {% endif %}
+                        <small class="form-text text-muted">Nếu để trống, hệ thống sẽ tự tạo tài khoản mới</small>
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.employee_code.label }} <span class="text-danger">*</span></label>
+                        <div class="input-group">
+                            {{ form.employee_code }}
+                            <button type="button" class="btn btn-outline-secondary" id="generate-employee-code">
+                                <i class="fas fa-sync"></i>
+                            </button>
+                        </div>
+                        {% if form.employee_code.errors %}
+                        <div class="text-danger small">{{ form.employee_code.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Personal Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Thông tin cá nhân</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3 text-center">
+                        <label class="form-label">{{ form.avatar.label }}</label>
+                        <div class="mb-3">
+                            {% if employee.avatar %}
+                            <img src="{{ employee.avatar.url }}" id="avatar-preview" 
+                                 class="employee-avatar" alt="Avatar">
+                            {% else %}
+                            <img src="{% static 'images/default-avatar.png' %}" id="avatar-preview" 
+                                 class="employee-avatar" alt="Avatar" style="display: none;">
+                            <div class="employee-avatar bg-secondary text-white d-flex align-items-center justify-content-center mx-auto" 
+                                 id="avatar-placeholder">
+                                <i class="fas fa-user fa-3x"></i>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {{ form.avatar }}
+                        {% if form.avatar.errors %}
+                        <div class="text-danger small">{{ form.avatar.errors }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">{{ form.full_name.label }} <span class="text-danger">*</span></label>
+                                {{ form.full_name }}
+                                {% if form.full_name.errors %}
+                                <div class="text-danger small">{{ form.full_name.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.gender.label }} <span class="text-danger">*</span></label>
+                                {{ form.gender }}
+                                {% if form.gender.errors %}
+                                <div class="text-danger small">{{ form.gender.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.date_of_birth.label }}</label>
+                                {{ form.date_of_birth }}
+                                {% if form.date_of_birth.errors %}
+                                <div class="text-danger small">{{ form.date_of_birth.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.phone.label }} <span class="text-danger">*</span></label>
+                                {{ form.phone }}
+                                {% if form.phone.errors %}
+                                <div class="text-danger small">{{ form.phone.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.personal_email.label }} <span class="text-danger">*</span></label>
+                                {{ form.personal_email }}
+                                {% if form.personal_email.errors %}
+                                <div class="text-danger small">{{ form.personal_email.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.id_number.label }}</label>
+                        {{ form.id_number }}
+                        {% if form.id_number.errors %}
+                        <div class="text-danger small">{{ form.id_number.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">{{ form.id_issue_date.label }}</label>
+                        {{ form.id_issue_date }}
+                        {% if form.id_issue_date.errors %}
+                        <div class="text-danger small">{{ form.id_issue_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">{{ form.id_issue_place.label }}</label>
+                        {{ form.id_issue_place }}
+                        {% if form.id_issue_place.errors %}
+                        <div class="text-danger small">{{ form.id_issue_place.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.place_of_birth.label }}</label>
+                        {{ form.place_of_birth }}
+                        {% if form.place_of_birth.errors %}
+                        <div class="text-danger small">{{ form.place_of_birth.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.nationality.label }}</label>
+                        {{ form.nationality }}
+                        {% if form.nationality.errors %}
+                        <div class="text-danger small">{{ form.nationality.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.ethnicity.label }}</label>
+                        {{ form.ethnicity }}
+                        {% if form.ethnicity.errors %}
+                        <div class="text-danger small">{{ form.ethnicity.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.religion.label }}</label>
+                        {{ form.religion }}
+                        {% if form.religion.errors %}
+                        <div class="text-danger small">{{ form.religion.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.marital_status.label }}</label>
+                        {{ form.marital_status }}
+                        {% if form.marital_status.errors %}
+                        <div class="text-danger small">{{ form.marital_status.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.permanent_address.label }}</label>
+                        {{ form.permanent_address }}
+                        {% if form.permanent_address.errors %}
+                        <div class="text-danger small">{{ form.permanent_address.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label d-flex justify-content-between">
+                            <span>{{ form.current_address.label }}</span>
+                            <button type="button" class="btn btn-sm btn-link" id="copy-to-current">
+                                <i class="fas fa-copy"></i> Sao chép từ địa chỉ thường trú
+                            </button>
+                        </label>
+                        {{ form.current_address }}
+                        {% if form.current_address.errors %}
+                        <div class="text-danger small">{{ form.current_address.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Work Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Thông tin công việc</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.department.label }} <span class="text-danger">*</span></label>
+                        {{ form.department }}
+                        {% if form.department.errors %}
+                        <div class="text-danger small">{{ form.department.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.position.label }} <span class="text-danger">*</span></label>
+                        {{ form.position }}
+                        {% if form.position.errors %}
+                        <div class="text-danger small">{{ form.position.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.join_date.label }} <span class="text-danger">*</span></label>
+                        {{ form.join_date }}
+                        {% if form.join_date.errors %}
+                        <div class="text-danger small">{{ form.join_date.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.contract_type.label }}</label>
+                        {{ form.contract_type }}
+                        {% if form.contract_type.errors %}
+                        <div class="text-danger small">{{ form.contract_type.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.basic_salary.label }} <span class="text-danger">*</span></label>
+                        {{ form.basic_salary }}
+                        {% if form.basic_salary.errors %}
+                        <div class="text-danger small">{{ form.basic_salary.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.annual_leave_days.label }}</label>
+                        {{ form.annual_leave_days }}
+                        {% if form.annual_leave_days.errors %}
+                        <div class="text-danger small">{{ form.annual_leave_days.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3 form-check mt-4">
+                        {{ form.is_active }}
+                        <label class="form-check-label">{{ form.is_active.label }}</label>
+                        {% if form.is_active.errors %}
+                        <div class="text-danger small">{{ form.is_active.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Emergency Contact -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Liên hệ khẩn cấp</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.emergency_contact_name.label }}</label>
+                        {{ form.emergency_contact_name }}
+                        {% if form.emergency_contact_name.errors %}
+                        <div class="text-danger small">{{ form.emergency_contact_name.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.emergency_contact_phone.label }}</label>
+                        {{ form.emergency_contact_phone }}
+                        {% if form.emergency_contact_phone.errors %}
+                        <div class="text-danger small">{{ form.emergency_contact_phone.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.emergency_contact_relationship.label }}</label>
+                        {{ form.emergency_contact_relationship }}
+                        {% if form.emergency_contact_relationship.errors %}
+                        <div class="text-danger small">{{ form.emergency_contact_relationship.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Education & Skills -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Học vấn & Kỹ năng</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.education_level.label }}</label>
+                        {{ form.education_level }}
+                        {% if form.education_level.errors %}
+                        <div class="text-danger small">{{ form.education_level.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.major.label }}</label>
+                        {{ form.major }}
+                        {% if form.major.errors %}
+                        <div class="text-danger small">{{ form.major.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.degree.label }}</label>
+                        {{ form.degree }}
+                        {% if form.degree.errors %}
+                        <div class="text-danger small">{{ form.degree.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.skills.label }}</label>
+                        {{ form.skills }}
+                        {% if form.skills.errors %}
+                        <div class="text-danger small">{{ form.skills.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">{{ form.certifications.label }}</label>
+                        {{ form.certifications }}
+                        {% if form.certifications.errors %}
+                        <div class="text-danger small">{{ form.certifications.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bank Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Thông tin ngân hàng</h6>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.bank_account.label }}</label>
+                        {{ form.bank_account }}
+                        {% if form.bank_account.errors %}
+                        <div class="text-danger small">{{ form.bank_account.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.bank_name.label }}</label>
+                        {{ form.bank_name }}
+                        {% if form.bank_name.errors %}
+                        <div class="text-danger small">{{ form.bank_name.errors }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">{{ form.bank_branch.label }}</label>
+                        {{ form.bank_branch }}
+                        {% if form.bank_branch.errors %}
+                        <div class="text-danger small">{{ form.bank_branch.errors }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold text-primary">Ghi chú</h6>
+            </div>
+            <div class="card-body">
+                {{ form.notes }}
+                {% if form.notes.errors %}
+                <div class="text-danger small">{{ form.notes.errors }}</div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="card shadow mb-4">
+            <div class="card-body">
+                <div class="d-flex justify-content-end gap-2">
+                    <a href="{% url 'hr:employee_list' %}" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Hủy
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Lưu
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        // Initialize Select2
+        $('.select2').select2({
+            theme: 'bootstrap-5',
+            width: '100%'
+        });
+
+        // Avatar preview
+        $('#id_avatar').on('change', function() {
+            var file = this.files[0];
+            if (file) {
+                var reader = new FileReader();
+                reader.onload = function(e) {
+                    $('#avatar-preview').attr('src', e.target.result).show();
+                    $('#avatar-placeholder').hide();
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        // Copy permanent address to current address
+        $('#copy-to-current').on('click', function() {
+            var permanentAddress = $('#id_permanent_address').val();
+            $('#id_current_address').val(permanentAddress);
+        });
+
+        // Generate employee code
+        {% comment %} $('#generate-employee-code').on('click', function() {
+            $.ajax({
+                url: '{% url "hr:generate_employee_code" %}',
+                method: 'GET',
+                success: function(data) {
+                    $('#id_employee_code').val(data.code);
+                },
+                error: function() {
+                    alert('Không thể tạo mã nhân viên tự động!');
+                }
+            });
+        }); {% endcomment %}
+
+        // Date picker
+        $('.datepicker').datepicker({
+            format: 'dd/mm/yyyy',
+            autoclose: true,
+            todayHighlight: true,
+            language: 'vi'
+        });
+    });
+</script>
+{% endblock %}
+

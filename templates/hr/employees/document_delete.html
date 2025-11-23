@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xóa tài liệu - {{ employee.get_full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="bi bi-trash"></i> Xác nhận xóa tài liệu
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-warning">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>Cảnh báo!</strong> Hành động này không thể hoàn tác.
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Thông tin tài liệu:</h6>
+                            <ul>
+                                <li><strong>Nhân viên:</strong> {{ employee.get_full_name }}</li>
+                                <li><strong>Loại:</strong> {{ document.get_document_type_display }}</li>
+                                <li><strong>Tiêu đề:</strong> {{ document.title }}</li>
+                                <li><strong>File:</strong> {{ document.file.name }}</li>
+                                <li><strong>Ngày tải lên:</strong> {{ document.uploaded_at|date:"d/m/Y H:i" }}</li>
+                            </ul>
+                        </div>
+                        
+                        <p class="text-danger">
+                            Bạn có chắc chắn muốn xóa tài liệu này không?
+                        </p>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'hr:employee_documents' employee.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-trash"></i> Xác nhận xóa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

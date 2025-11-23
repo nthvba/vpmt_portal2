@@ -1,0 +1,438 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Báo cáo nghỉ phép{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <div>
+            <h1 class="h3 mb-0">Báo cáo nghỉ phép</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'hr:dashboard' %}">HR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:reports' %}">Báo cáo</a></li>
+                    <li class="breadcrumb-item active">Báo cáo nghỉ phép</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportToExcel()">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print"></i> In báo cáo
+            </button>
+            <a href="{% url 'hr:reports' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card shadow mb-4 no-print">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="start_date" class="form-control" value="{{ start_date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="end_date" class="form-control" value="{{ end_date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Phòng ban</label>
+                    <select name="department" class="form-select">
+                        <option value="">Tất cả</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    <div class="card shadow mb-4">
+        <div class="card-body text-center">
+            <h2 class="mb-2">BÁO CÁO NGHỈ PHÉP</h2>
+            <p class="text-muted mb-0">
+                Từ ngày {{ start_date|date:"d/m/Y" }} đến {{ end_date|date:"d/m/Y" }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-primary">{{ total_requests }}</h1>
+                    <p class="mb-0">Tổng đơn</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-success">{{ approved_requests }}</h1>
+                    <p class="mb-0">Đã duyệt</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-warning">{{ pending_requests }}</h1>
+                    <p class="mb-0">Chờ duyệt</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-danger">{{ rejected_requests }}</h1>
+                    <p class="mb-0">Từ chối</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-pie"></i> Phân bố theo loại nghỉ phép
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="leaveTypeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-line"></i> Xu hướng nghỉ phép theo tháng
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="monthlyTrendChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Statistics by Type -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-list"></i> Thống kê theo loại nghỉ phép
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Loại nghỉ phép</th>
+                            <th class="text-center">Số đơn</th>
+                            <th class="text-center">Tổng ngày</th>
+                            <th class="text-center">Đã duyệt</th>
+                            <th class="text-center">Chờ duyệt</th>
+                            <th class="text-center">Từ chối</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in leave_type_stats %}
+                        <tr>
+                            <td><strong>{{ stat.type_display }}</strong></td>
+                            <td class="text-center">{{ stat.total_requests }}</td>
+                            <td class="text-center"><span class="badge bg-primary">{{ stat.total_days }} ngày</span></td>
+                            <td class="text-center"><span class="badge bg-success">{{ stat.approved }}</span></td>
+                            <td class="text-center"><span class="badge bg-warning">{{ stat.pending }}</span></td>
+                            <td class="text-center"><span class="badge bg-danger">{{ stat.rejected }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th>Tổng cộng</th>
+                            <th class="text-center">{{ total_requests }}</th>
+                            <th class="text-center">{{ total_days }} ngày</th>
+                            <th class="text-center">{{ approved_requests }}</th>
+                            <th class="text-center">{{ pending_requests }}</th>
+                            <th class="text-center">{{ rejected_requests }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Statistics by Department -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-building"></i> Thống kê theo phòng ban
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Phòng ban</th>
+                            <th class="text-center">Số nhân viên</th>
+                            <th class="text-center">Số đơn</th>
+                            <th class="text-center">Tổng ngày nghỉ</th>
+                            <th class="text-center">TB ngày/người</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for stat in department_stats %}
+                        <tr>
+                            <td><strong>{{ stat.department_name }}</strong></td>
+                            <td class="text-center">{{ stat.employee_count }}</td>
+                            <td class="text-center">{{ stat.request_count }}</td>
+                            <td class="text-center"><span class="badge bg-primary">{{ stat.total_days }} ngày</span></td>
+                            <td class="text-center">{{ stat.avg_days|floatformat:1 }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Leave Takers -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="fas fa-trophy"></i> Top 10 nghỉ nhiều nhất
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Hạng</th>
+                                    <th>Nhân viên</th>
+                                    <th>Phòng ban</th>
+                                    <th class="text-center">Số ngày</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emp in top_leave_takers %}
+                                <tr>
+                                    <td>
+                                        {% if forloop.counter == 1 %}
+                                            <i class="fas fa-medal text-warning"></i>
+                                        {% elif forloop.counter == 2 %}
+                                            <i class="fas fa-medal text-secondary"></i>
+                                        {% elif forloop.counter == 3 %}
+                                            <i class="fas fa-medal" style="color: #cd7f32;"></i>
+                                        {% else %}
+                                            {{ forloop.counter }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ emp.full_name }}</td>
+                                    <td>{{ emp.department }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-warning text-dark">{{ emp.total_days }} ngày</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">
+                        <i class="fas fa-exclamation-triangle"></i> Cảnh báo vượt phép
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if over_limit_employees %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Nhân viên</th>
+                                    <th>Phòng ban</th>
+                                    <th class="text-center">Đã dùng</th>
+                                    <th class="text-center">Còn lại</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emp in over_limit_employees %}
+                                <tr>
+                                    <td>{{ emp.full_name }}</td>
+                                    <td>{{ emp.department }}</td>
+                                    <td class="text-center">
+                                        <span class="badge bg-danger">{{ emp.used_days }}</span>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary">{{ emp.remaining_days }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Không có nhân viên vượt phép</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pending Requests -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-warning">
+                <i class="fas fa-clock"></i> Đơn chờ duyệt ({{ pending_list.count }})
+            </h6>
+        </div>
+        <div class="card-body">
+            {% if pending_list %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Phòng ban</th>
+                            <th>Loại</th>
+                            <th>Từ ngày</th>
+                            <th>Đến ngày</th>
+                            <th class="text-center">Số ngày</th>
+                            <th>Ngày tạo</th>
+                            <th class="no-print">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for request in pending_list %}
+                        <tr>
+                            <td>{{ request.employee.full_name }}</td>
+                            <td>{{ request.employee.department.name }}</td>
+                            <td><span class="badge bg-info">{{ request.get_leave_type_display }}</span></td>
+                            <td>{{ request.start_date|date:"d/m/Y" }}</td>
+                            <td>{{ request.end_date|date:"d/m/Y" }}</td>
+                            <td class="text-center">{{ request.total_days }}</td>
+                            <td>{{ request.created_at|date:"d/m/Y" }}</td>
+                            <td class="no-print">
+                                <a href="{% url 'hr:leave_request_approve' request.id %}" 
+                                   class="btn btn-sm btn-primary">
+                                    <i class="fas fa-check"></i> Duyệt
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p class="text-muted text-center mb-0">Không có đơn chờ duyệt</p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Leave Type Chart
+const leaveTypeCtx = document.getElementById('leaveTypeChart').getContext('2d');
+new Chart(leaveTypeCtx, {
+    type: 'doughnut',
+    data: {
+        labels: {{ leave_type_labels|safe }},
+        datasets: [{
+            data: {{ leave_type_data|safe }},
+            backgroundColor: ['#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b']
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Monthly Trend Chart
+const monthlyTrendCtx = document.getElementById('monthlyTrendChart').getContext('2d');
+new Chart(monthlyTrendCtx, {
+    type: 'line',
+    data: {
+        labels: {{ monthly_labels|safe }},
+        datasets: [{
+            label: 'Số đơn',
+            data: {{ monthly_data|safe }},
+            borderColor: '#4e73df',
+            backgroundColor: 'rgba(78, 115, 223, 0.1)',
+            tension: 0.3,
+            fill: true
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+function exportToExcel() {
+    alert('Chức năng xuất Excel đang được phát triển');
+}
+</script>
+{% endblock %}

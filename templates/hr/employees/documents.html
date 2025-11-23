@@ -1,0 +1,413 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Tài liệu - {{ employee.full_name }}{% endblock %}
+
+{% block extra_css %}
+<style>
+    .document-card {
+        transition: transform 0.2s;
+    }
+    .document-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+    .file-icon {
+        font-size: 3rem;
+    }
+    .dropzone {
+        border: 2px dashed #007bff;
+        border-radius: 5px;
+        padding: 40px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .dropzone:hover {
+        background-color: #f8f9fa;
+        border-color: #0056b3;
+    }
+    .dropzone.dragover {
+        background-color: #e7f3ff;
+        border-color: #0056b3;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Quản lý tài liệu</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'hr:dashboard' %}">HR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:employee_list' %}">Nhân viên</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:employee_detail' employee.id %}">{{ employee.full_name }}</a></li>
+                    <li class="breadcrumb-item active">Tài liệu</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#uploadModal">
+                <i class="fas fa-upload"></i> Tải lên tài liệu
+            </button>
+            <a href="{% url 'hr:employee_detail' employee.id %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Employee Info -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-auto">
+                    {% if employee.avatar %}
+                        <img src="{{ employee.avatar.url }}" class="rounded-circle" 
+                             width="60" height="60" style="object-fit: cover;" alt="{{ employee.full_name }}">
+                    {% else %}
+                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                             style="width: 60px; height: 60px; font-size: 24px;">
+                            {{ employee.full_name|first|upper }}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="col">
+                    <h5 class="mb-0">{{ employee.full_name }}</h5>
+                    <small class="text-muted">
+                        {{ employee.employee_code }} | {{ employee.department.name }} | {{ employee.position.name }}
+                    </small>
+                </div>
+                <div class="col-auto">
+                    <div class="text-center">
+                        <h4 class="mb-0 text-primary">{{ documents.count }}</h4>
+                        <small class="text-muted">Tài liệu</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Loại tài liệu</label>
+                    <select name="document_type" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="contract" {% if request.GET.document_type == 'contract' %}selected{% endif %}>Hợp đồng</option>
+                        <option value="certificate" {% if request.GET.document_type == 'certificate' %}selected{% endif %}>Chứng chỉ</option>
+                        <option value="id_card" {% if request.GET.document_type == 'id_card' %}selected{% endif %}>CMND/CCCD</option>
+                        <option value="degree" {% if request.GET.document_type == 'degree' %}selected{% endif %}>Bằng cấp</option>
+                        <option value="other" {% if request.GET.document_type == 'other' %}selected{% endif %}>Khác</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="from_date" class="form-control" value="{{ request.GET.from_date }}">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="to_date" class="form-control" value="{{ request.GET.to_date }}">
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Documents Grid -->
+    {% if documents %}
+    <div class="row">
+        {% for document in documents %}
+        <div class="col-md-4 col-lg-3 mb-4">
+            <div class="card document-card shadow-sm h-100">
+                <div class="card-body text-center">
+                    <!-- File Icon -->
+                    <div class="file-icon mb-3">
+                        {% if document.file.name|slice:"-4:" == ".pdf" %}
+                            <i class="fas fa-file-pdf text-danger"></i>
+                        {% elif document.file.name|slice:"-4:" == ".doc" or document.file.name|slice:"-5:" == ".docx" %}
+                            <i class="fas fa-file-word text-primary"></i>
+                        {% elif document.file.name|slice:"-4:" == ".xls" or document.file.name|slice:"-5:" == ".xlsx" %}
+                            <i class="fas fa-file-excel text-success"></i>
+                        {% elif document.file.name|slice:"-4:" == ".jpg" or document.file.name|slice:"-4:" == ".png" or document.file.name|slice:"-5:" == ".jpeg" %}
+                            <i class="fas fa-file-image text-info"></i>
+                        {% else %}
+                            <i class="fas fa-file text-secondary"></i>
+                        {% endif %}
+                    </div>
+
+                    <!-- Document Info -->
+                    <h6 class="card-title text-truncate" title="{{ document.document_name }}">
+                        {{ document.document_name }}
+                    </h6>
+                    
+                    <span class="badge bg-primary mb-2">
+                        {{ document.get_document_type_display }}
+                    </span>
+
+                    <p class="card-text small text-muted mb-2">
+                        <i class="fas fa-calendar"></i> {{ document.upload_date|date:"d/m/Y" }}
+                    </p>
+
+                    {% if document.expiry_date %}
+                    <p class="card-text small mb-2">
+                        <i class="fas fa-clock"></i> 
+                        Hết hạn: {{ document.expiry_date|date:"d/m/Y" }}
+                        {% if document.is_expired %}
+                            <span class="badge bg-danger">Hết hạn</span>
+                        {% endif %}
+                    </p>
+                    {% endif %}
+
+                    {% if document.description %}
+                    <p class="card-text small text-muted text-truncate" title="{{ document.description }}">
+                        {{ document.description }}
+                    </p>
+                    {% endif %}
+
+                    <!-- File Size -->
+                    <p class="card-text small text-muted">
+                        <i class="fas fa-hdd"></i> {{ document.file.size|filesizeformat }}
+                    </p>
+                </div>
+                <div class="card-footer bg-white">
+                    <div class="btn-group w-100" role="group">
+                        <a href="{{ document.file.url }}" target="_blank" class="btn btn-sm btn-outline-primary" title="Xem">
+                            <i class="fas fa-eye"></i>
+                        </a>
+                        <a href="{{ document.file.url }}" download class="btn btn-sm btn-outline-success" title="Tải xuống">
+                            <i class="fas fa-download"></i>
+                        </a>
+                        <button type="button" class="btn btn-sm btn-outline-warning" 
+                                data-bs-toggle="modal" 
+                                data-bs-target="#editModal{{ document.id }}" 
+                                title="Sửa">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" 
+                                onclick="deleteDocument({{ document.id }}, '{{ document.document_name }}')" 
+                                title="Xóa">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Modal -->
+        <div class="modal fade" id="editModal{{ document.id }}" tabindex="-1">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Sửa tài liệu</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <form method="post" action="{% url 'hr:document_update' employee.id document.id %}">
+                        {% csrf_token %}
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label">Tên tài liệu <span class="text-danger">*</span></label>
+                                <input type="text" name="document_name" class="form-control" 
+                                       value="{{ document.document_name }}" required>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Loại tài liệu <span class="text-danger">*</span></label>
+                                <select name="document_type" class="form-select" required>
+                                    <option value="contract" {% if document.document_type == 'contract' %}selected{% endif %}>Hợp đồng</option>
+                                    <option value="certificate" {% if document.document_type == 'certificate' %}selected{% endif %}>Chứng chỉ</option>
+                                    <option value="id_card" {% if document.document_type == 'id_card' %}selected{% endif %}>CMND/CCCD</option>
+                                    <option value="degree" {% if document.document_type == 'degree' %}selected{% endif %}>Bằng cấp</option>
+                                    <option value="other" {% if document.document_type == 'other' %}selected{% endif %}>Khác</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Ngày hết hạn</label>
+                                <input type="date" name="expiry_date" class="form-control" 
+                                       value="{{ document.expiry_date|date:'Y-m-d' }}">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Mô tả</label>
+                                <textarea name="description" class="form-control" rows="3">{{ document.description }}</textarea>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card shadow">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-folder-open fa-4x text-muted mb-3"></i>
+            <h5 class="text-muted">Chưa có tài liệu nào</h5>
+            <p class="text-muted">Nhấn nút "Tải lên tài liệu" để thêm tài liệu mới</p>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Upload Modal -->
+<div class="modal fade" id="uploadModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-upload"></i> Tải lên tài liệu
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="post" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+                <div class="modal-body">
+                    <!-- Dropzone -->
+                    <div class="dropzone mb-3" id="dropzone">
+                        <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3"></i>
+                        <h5>Kéo thả file vào đây hoặc nhấn để chọn</h5>
+                        <p class="text-muted">Hỗ trợ: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG (Tối đa 10MB)</p>
+                        <input type="file" name="file" id="fileInput" class="d-none" required 
+                               accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png">
+                    </div>
+
+                    <div id="filePreview" class="alert alert-info d-none">
+                        <i class="fas fa-file"></i> <span id="fileName"></span>
+                        <button type="button" class="btn-close float-end" onclick="clearFile()"></button>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Tên tài liệu <span class="text-danger">*</span></label>
+                        <input type="text" name="document_name" class="form-control" 
+                               placeholder="Nhập tên tài liệu" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Loại tài liệu <span class="text-danger">*</span></label>
+                        <select name="document_type" class="form-select" required>
+                            <option value="">-- Chọn loại tài liệu --</option>
+                            <option value="contract">Hợp đồng</option>
+                            <option value="certificate">Chứng chỉ</option>
+                            <option value="id_card">CMND/CCCD</option>
+                            <option value="degree">Bằng cấp</option>
+                            <option value="other">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Ngày hết hạn</label>
+                        <input type="date" name="expiry_date" class="form-control">
+                        <small class="form-text text-muted">Để trống nếu tài liệu không có ngày hết hạn</small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Mô tả</label>
+                        <textarea name="description" class="form-control" rows="3" 
+                                  placeholder="Nhập mô tả về tài liệu (không bắt buộc)"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-upload"></i> Tải lên
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Form (Hidden) -->
+<form id="deleteForm" method="post" style="display: none;">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="delete">
+    <input type="hidden" name="document_id" id="deleteDocumentId">
+</form>
+
+<script>
+// Dropzone functionality
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('fileInput');
+const filePreview = document.getElementById('filePreview');
+const fileName = document.getElementById('fileName');
+
+dropzone.addEventListener('click', () => fileInput.click());
+
+dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+});
+
+dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('dragover');
+});
+
+dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+        fileInput.files = files;
+        showFilePreview(files[0]);
+    }
+});
+
+fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+        showFilePreview(e.target.files[0]);
+    }
+});
+
+function showFilePreview(file) {
+    fileName.textContent = file.name;
+    filePreview.classList.remove('d-none');
+    dropzone.style.display = 'none';
+}
+
+function clearFile() {
+    fileInput.value = '';
+    filePreview.classList.add('d-none');
+    dropzone.style.display = 'block';
+}
+
+// Delete document
+function deleteDocument(documentId, documentName) {
+    if (confirm(`Bạn có chắc chắn muốn xóa tài liệu "${documentName}" không?`)) {
+        document.getElementById('deleteDocumentId').value = documentId;
+        document.getElementById('deleteForm').submit();
+    }
+}
+
+// Form validation
+document.getElementById('uploadForm').addEventListener('submit', function(e) {
+    const fileInput = document.getElementById('fileInput');
+    if (!fileInput.files.length) {
+        e.preventDefault();
+        alert('Vui lòng chọn file để tải lên!');
+        return false;
+    }
+    
+    // Check file size (10MB)
+    const maxSize = 10 * 1024 * 1024;
+    if (fileInput.files[0].size > maxSize) {
+        e.preventDefault();
+        alert('File quá lớn! Vui lòng chọn file nhỏ hơn 10MB.');
+        return false;
+    }
+});
+</script>
+{% endblock %}
+

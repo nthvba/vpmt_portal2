@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Danh sách Danh mục Công việc{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-folder-tree"></i> Danh mục Công việc</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item active">Danh mục Công việc</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <form method="get" class="row g-2">
+                <div class="col-md-4">
+                    <input type="text" name="search" class="form-control" placeholder="Tìm kiếm..." value="{{ search }}">
+                </div>
+                <div class="col-md-3">
+                    <select name="level" class="form-control">
+                        <option value="">Tất cả cấp độ</option>
+                        <option value="1" {% if level == '1' %}selected{% endif %}>Cấp 1</option>
+                        <option value="2" {% if level == '2' %}selected{% endif %}>Cấp 2</option>
+                        <option value="3" {% if level == '3' %}selected{% endif %}>Cấp 3</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Tìm kiếm
+                    </button>
+                </div>
+                <div class="col-md-3">
+                    <a href="{% url 'wp:category_tree' %}" class="btn btn-info w-100">
+                        <i class="fas fa-sitemap"></i> Xem dạng cây
+                    </a>
+                </div>
+            </form>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if perms.wp.add_workcategory %}
+            <a href="{% url 'wp:category_create' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Thêm danh mục
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã công việc</th>
+                            <th>Tên công việc</th>
+                            <th>Công việc cha</th>
+                            <th>Cấp độ</th>
+                            <th>Thứ tự</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for category in categories %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ category.code }}</strong></td>
+                            <td>{{ category.name }}</td>
+                            <td>
+                                {% if category.parent %}
+                                    {{ category.parent.name }}
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ category.level|get_level_badge }}</td>
+                            <td>{{ category.order }}</td>
+                            <td>
+                                {% if category.is_active %}
+                                    <span class="badge bg-success">Hoạt động</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Không hoạt động</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'wp:category_detail' category.pk %}" class="btn btn-sm btn-info" title="Xem chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if perms.wp.change_workcategory %}
+                                    <a href="{% url 'wp:category_edit' category.pk %}" class="btn btn-sm btn-warning" title="Sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if perms.wp.delete_workcategory %}
+                                    <a href="{% url 'wp:category_delete' category.pk %}" class="btn btn-sm btn-danger" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if search %}&search={{ search }}{% endif %}{% if level %}&level={{ level }}{% endif %}">Đầu</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}{% if level %}&level={{ level }}{% endif %}">Trước</a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}{% if level %}&level={{ level }}{% endif %}">Sau</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}{% if level %}&level={{ level }}{% endif %}">Cuối</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

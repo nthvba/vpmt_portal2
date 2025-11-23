@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xóa chức vụ - {{ position.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Xác nhận xóa chức vụ
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger" role="alert">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-exclamation-circle"></i> Cảnh báo!
+                        </h5>
+                        <p>Bạn có chắc chắn muốn xóa chức vụ này không?</p>
+                        <hr>
+                        <p class="mb-0">
+                            <strong>Lưu ý:</strong> Hành động này không thể hoàn tác!
+                        </p>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <h6 class="card-title">Thông tin chức vụ:</h6>
+                            <table class="table table-borderless mb-0">
+                                <tr>
+                                    <th width="30%">Mã chức vụ:</th>
+                                    <td><strong>{{ position.code }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Tên chức vụ:</th>
+                                    <td><strong>{{ position.name }}</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Cấp độ:</th>
+                                    <td>{{ position.level }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Số nhân viên:</th>
+                                    <td>
+                                        <span class="badge bg-primary">{{ position.employees.count }} nhân viên</span>
+                                    </td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+
+                    {% if position.employees.count > 0 %}
+                    <div class="alert alert-warning" role="alert">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-info-circle"></i> Lưu ý quan trọng
+                        </h6>
+                        <p class="mb-0">
+                            Chức vụ này hiện có <strong>{{ position.employees.count }} nhân viên</strong>. 
+                            Bạn cần chuyển họ sang chức vụ khác trước khi xóa, hoặc họ sẽ không có chức vụ.
+                        </p>
+                    </div>
+
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="mb-0">Danh sách nhân viên bị ảnh hưởng:</h6>
+                        </div>
+                        <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                            <ul class="list-group">
+                                {% for employee in position.employees.all %}
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    <span>
+                                        <strong>{{ employee.employee_code }}</strong> - {{ employee.full_name }}
+                                    </span>
+                                    <span class="badge bg-info">{{ employee.department.name }}</span>
+                                </li>
+                                {% endfor %}
+                            </ul>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                            <label class="form-check-label" for="confirmDelete">
+                                Tôi hiểu rằng hành động này không thể hoàn tác
+                            </label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'hr:position_detail' position.id %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Xác nhận xóa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.querySelector('form');
+    const checkbox = document.getElementById('confirmDelete');
+    const submitBtn = form.querySelector('button[type="submit"]');
+    
+    submitBtn.disabled = true;
+    
+    checkbox.addEventListener('change', function() {
+        submitBtn.disabled = !this.checked;
+    });
+});
+</script>
+{% endblock %}

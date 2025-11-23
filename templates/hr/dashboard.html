@@ -1,0 +1,374 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard Nhân sự{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'hr/css/hr.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Dashboard Nhân sự</h1>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-primary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">
+                                Tổng nhân viên
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_employees }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-users fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Phòng ban
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_departments }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-building fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-info shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
+                                Chức vụ
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ total_positions }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-user-tie fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Đơn chờ duyệt
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_leaves }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-calendar-times fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Employees on Leave This Week -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-calendar-week"></i> Nghỉ phép trong tuần
+                    </h6>
+                    <span class="badge bg-primary">{{ employees_on_leave_week|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if employees_on_leave_week %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th>Loại</th>
+                                        <th>Từ ngày</th>
+                                        <th>Đến ngày</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for leave in employees_on_leave_week %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:employee_detail' leave.employee.pk %}">
+                                                {{ leave.employee.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge" style="background-color: {{ leave.leave_type.color }}">
+                                                {{ leave.leave_type.name }}
+                                            </span>
+                                        </td>
+                                        <td>{{ leave.start_date|date:"d/m/Y" }}</td>
+                                        <td>{{ leave.end_date|date:"d/m/Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Không có nhân viên nghỉ phép trong tuần này</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Birthdays This Week -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-birthday-cake"></i> Sinh nhật trong tuần
+                    </h6>
+                    <span class="badge bg-success">{{ birthdays_this_week|length }}</span>
+                </div>
+                <div class="card-body">
+                    {% if birthdays_this_week %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th>Phòng ban</th>
+                                        <th>Ngày sinh</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for employee in birthdays_this_week %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:employee_detail' employee.pk %}">
+                                                {{ employee.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ employee.department.name }}</td>
+                                        <td>{{ employee.date_of_birth|date:"d/m/Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Không có sinh nhật trong tuần này</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Employees on Leave This Month -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-info">
+                        <i class="fas fa-calendar-alt"></i> Nghỉ phép trong tháng
+                    </h6>
+                    <span class="badge bg-info">{{ employees_on_leave_month|length }}</span>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% if employees_on_leave_month %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th>Loại</th>
+                                        <th>Từ ngày</th>
+                                        <th>Đến ngày</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for leave in employees_on_leave_month %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:employee_detail' leave.employee.pk %}">
+                                                {{ leave.employee.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>
+                                            <span class="badge" style="background-color: {{ leave.leave_type.color }}">
+                                                {{ leave.leave_type.name }}
+                                            </span>
+                                        </td>
+                                        <td>{{ leave.start_date|date:"d/m/Y" }}</td>
+                                        <td>{{ leave.end_date|date:"d/m/Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Không có nhân viên nghỉ phép trong tháng này</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Birthdays This Month -->
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="m-0 font-weight-bold text-warning">
+                        <i class="fas fa-gift"></i> Sinh nhật trong tháng
+                    </h6>
+                    <span class="badge bg-warning">{{ birthdays_this_month|length }}</span>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    {% if birthdays_this_month %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th>Phòng ban</th>
+                                        <th>Ngày sinh</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for employee in birthdays_this_month %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:employee_detail' employee.pk %}">
+                                                {{ employee.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ employee.department.name }}</td>
+                                        <td>{{ employee.date_of_birth|date:"d/m/Y" }}</td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Không có sinh nhật trong tháng này</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Leave Requests & Department Statistics -->
+    <div class="row">
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-list"></i> Đơn xin nghỉ phép gần đây
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if recent_leave_requests %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Nhân viên</th>
+                                        <th>Loại</th>
+                                        <th>Ngày tạo</th>
+                                        <th>Trạng thái</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for leave in recent_leave_requests %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:leave_request_detail' leave.pk %}">
+                                                {{ leave.employee.full_name }}
+                                            </a>
+                                        </td>
+                                        <td>{{ leave.leave_type.name }}</td>
+                                        <td>{{ leave.created_at|date:"d/m/Y H:i" }}</td>
+                                        <td>
+                                            {% if leave.status == 'pending' %}
+                                                <span class="badge bg-warning">Chờ duyệt</span>
+                                            {% elif leave.status == 'approved' %}
+                                                <span class="badge bg-success">Đã duyệt</span>
+                                            {% elif leave.status == 'rejected' %}
+                                                <span class="badge bg-danger">Từ chối</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">Đã hủy</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Chưa có đơn xin nghỉ phép</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6 mb-4">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-chart-bar"></i> Thống kê theo phòng ban
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if department_stats %}
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Phòng ban</th>
+                                        <th class="text-end">Số nhân viên</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for dept in department_stats %}
+                                    <tr>
+                                        <td>
+                                            <a href="{% url 'hr:department_detail' dept.id %}">
+                                                {{ dept.name }}
+                                            </a>
+                                        </td>
+                                        <td class="text-end">
+                                            <span class="badge bg-primary">{{ dept.employee_count }}</span>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'hr/js/hr.js' %}"></script>
+{% endblock %}

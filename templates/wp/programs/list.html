@@ -1,0 +1,168 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Danh sách Chương trình Công tác{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-clipboard-list"></i> Chương trình Công tác</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item active">Danh sách</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <input type="text" name="search" class="form-control" placeholder="Tìm kiếm..." value="{{ search }}">
+                        </div>
+                        <div class="col-md-2">
+                            {{ filter_form.department }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ filter_form.period_type }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ filter_form.year }}
+                        </div>
+                        <div class="col-md-2">
+                            {{ filter_form.status }}
+                        </div>
+                        <div class="col-md-1">
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-12 text-end">
+            {% if perms.wp.add_workprogram %}
+            <a href="{% url 'wp:program_create' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Thêm chương trình
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>STT</th>
+                            <th>Mã CT</th>
+                            <th>Tên chương trình</th>
+                            <th>Phòng ban</th>
+                            <th>Kỳ</th>
+                            <th>Số CV</th>
+                            <th>Hoàn thành</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for program in programs %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ program.code }}</strong></td>
+                            <td>{{ program.name }}</td>
+                            <td>{{ program.department.name }}</td>
+                            <td>
+                                {% if program.period_type == 'month' %}
+                                    Tháng {{ program.month }}/{{ program.year }}
+                                {% elif program.period_type == 'quarter' %}
+                                    Quý {{ program.quarter }}/{{ program.year }}
+                                {% else %}
+                                    Năm {{ program.year }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-info">{{ program.get_total_tasks }}</span>
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: {{ program.get_completion_rate }}%"
+                                         aria-valuenow="{{ program.get_completion_rate }}" 
+                                         aria-valuemin="0" aria-valuemax="100">
+                                        {{ program.get_completion_rate }}%
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ program.status|get_status_badge }}</td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="{% url 'wp:program_detail' program.pk %}" class="btn btn-sm btn-info" title="Xem chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if perms.wp.change_workprogram %}
+                                    <a href="{% url 'wp:program_edit' program.pk %}" class="btn btn-sm btn-warning" title="Sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if perms.wp.delete_workprogram %}
+                                    <a href="{% url 'wp:program_delete' program.pk %}" class="btn btn-sm btn-danger" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% if search %}&search={{ search }}{% endif %}">Đầu</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if search %}&search={{ search }}{% endif %}">Trước</a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% if search %}&search={{ search }}{% endif %}">Sau</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% if search %}&search={{ search }}{% endif %}">Cuối</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

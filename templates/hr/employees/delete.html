@@ -1,0 +1,182 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xóa nhân viên - {{ employee.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Xác nhận xóa nhân viên
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-danger" role="alert">
+                        <h5 class="alert-heading">
+                            <i class="fas fa-exclamation-circle"></i> Cảnh báo nghiêm trọng!
+                        </h5>
+                        <p>Bạn có chắc chắn muốn xóa nhân viên này không?</p>
+                        <hr>
+                        <p class="mb-0">
+                            <strong>Lưu ý:</strong> Hành động này sẽ xóa vĩnh viễn tất cả dữ liệu liên quan và không thể hoàn tác!
+                        </p>
+                    </div>
+
+                    <!-- Employee Information -->
+                    <div class="card mb-3">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-3 text-center">
+                                    {% if employee.avatar %}
+                                        <img src="{{ employee.avatar.url }}" class="img-thumbnail rounded-circle" 
+                                             style="width: 120px; height: 120px; object-fit: cover;" 
+                                             alt="{{ employee.full_name }}">
+                                    {% else %}
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center mx-auto" 
+                                             style="width: 120px; height: 120px; font-size: 48px;">
+                                            {{ employee.full_name|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-9">
+                                    <h5 class="card-title">{{ employee.full_name }}</h5>
+                                    <table class="table table-borderless table-sm mb-0">
+                                        <tr>
+                                            <th width="35%">Mã nhân viên:</th>
+                                            <td><strong>{{ employee.employee_code }}</strong></td>
+                                        </tr>
+                                        <tr>
+                                            <th>Phòng ban:</th>
+                                            <td>{{ employee.department.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Chức vụ:</th>
+                                            <td>{{ employee.position.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Email:</th>
+                                            <td>{{ employee.work_email|default:employee.personal_email }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Điện thoại:</th>
+                                            <td>{{ employee.phone }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Ngày vào làm:</th>
+                                            <td>{{ employee.join_date|date:"d/m/Y" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Trạng thái:</th>
+                                            <td>
+                                                {% if employee.status == 'active' %}
+                                                    <span class="badge bg-success">Đang làm việc</span>
+                                                {% elif employee.status == 'on_leave' %}
+                                                    <span class="badge bg-warning">Nghỉ phép</span>
+                                                {% elif employee.status == 'resigned' %}
+                                                    <span class="badge bg-danger">Đã nghỉ việc</span>
+                                                {% endif %}
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Related Data Warning -->
+                    <div class="alert alert-warning" role="alert">
+                        <h6 class="alert-heading">
+                            <i class="fas fa-database"></i> Dữ liệu liên quan sẽ bị xóa
+                        </h6>
+                        <ul class="mb-0">
+                            <li>Tất cả hồ sơ tài liệu: <strong>{{ employee.documents.count }} tài liệu</strong></li>
+                            <li>Lịch sử nghỉ phép: <strong>{{ employee.leave_requests.count }} đơn</strong></li>
+                            <li>Hợp đồng lao động: <strong>{{ employee.contracts.count }} hợp đồng</strong></li>
+                            <li>Thông tin lương: <strong>{{ employee.salaries.count }} bản ghi</strong></li>
+                            <li>Lịch sử công việc và các dữ liệu khác</li>
+                        </ul>
+                    </div>
+
+                    <!-- Confirmation Form -->
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <strong>Để xác nhận, vui lòng nhập mã nhân viên:</strong>
+                            </label>
+                            <input type="text" class="form-control" id="confirmCode" 
+                                   placeholder="Nhập {{ employee.employee_code }}" required>
+                            <small class="form-text text-muted">
+                                Nhập chính xác mã nhân viên: <strong>{{ employee.employee_code }}</strong>
+                            </small>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="confirmDelete" required>
+                            <label class="form-check-label" for="confirmDelete">
+                                Tôi hiểu rằng hành động này sẽ xóa vĩnh viễn tất cả dữ liệu và không thể hoàn tác
+                            </label>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="confirmBackup" required>
+                            <label class="form-check-label" for="confirmBackup">
+                                Tôi đã sao lưu dữ liệu quan trọng (nếu cần)
+                            </label>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'hr:employee_detail' employee.id %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-danger" id="deleteBtn" disabled>
+                                <i class="fas fa-trash"></i> Xác nhận xóa vĩnh viễn
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const confirmCode = document.getElementById('confirmCode');
+    const confirmDelete = document.getElementById('confirmDelete');
+    const confirmBackup = document.getElementById('confirmBackup');
+    const deleteBtn = document.getElementById('deleteBtn');
+    const correctCode = '{{ employee.employee_code }}';
+    
+    function checkForm() {
+        const codeMatch = confirmCode.value === correctCode;
+        const deleteChecked = confirmDelete.checked;
+        const backupChecked = confirmBackup.checked;
+        
+        deleteBtn.disabled = !(codeMatch && deleteChecked && backupChecked);
+        
+        if (confirmCode.value && !codeMatch) {
+            confirmCode.classList.add('is-invalid');
+        } else {
+            confirmCode.classList.remove('is-invalid');
+        }
+    }
+    
+    confirmCode.addEventListener('input', checkForm);
+    confirmDelete.addEventListener('change', checkForm);
+    confirmBackup.addEventListener('change', checkForm);
+    
+    // Prevent accidental form submission
+    const form = document.querySelector('form');
+    form.addEventListener('submit', function(e) {
+        if (!confirm('Bạn có CHẮC CHẮN muốn xóa nhân viên này không? Hành động này KHÔNG THỂ HOÀN TÁC!')) {
+            e.preventDefault();
+        }
+    });
+});
+</script>
+{% endblock %}

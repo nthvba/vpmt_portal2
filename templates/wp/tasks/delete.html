@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Xóa Công việc{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-trash"></i> Xóa Công việc</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:program_detail' object.work_program.pk %}">{{ object.work_program.code }}</a></li>
+                    <li class="breadcrumb-item active">Xóa công việc</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 offset-md-3">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Xác nhận xóa</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Cảnh báo!</strong> Bạn có chắc chắn muốn xóa công việc này?
+                    </div>
+
+                    <table class="table table-bordered">
+                        <tr>
+                            <th width="40%">Danh mục:</th>
+                            <td>{{ object.work_category.name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Nội dung:</th>
+                            <td>{{ object.content|truncatewords:20 }}</td>
+                        </tr>
+                        <tr>
+                            <th>Người thực hiện:</th>
+                            <td>{{ object.assignee.full_name }}</td>
+                        </tr>
+                        <tr>
+                            <th>Hạn hoàn thành:</th>
+                            <td>{{ object.deadline|date:"d/m/Y" }}</td>
+                        </tr>
+                    </table>
+
+                    {% if object.results.exists %}
+                    <div class="alert alert-danger">
+                        <i class="fas fa-times-circle"></i>
+                        Công việc này có <strong>{{ object.results.count }}</strong> kết quả thực hiện. 
+                        Xóa công việc sẽ xóa tất cả kết quả liên quan!
+                    </div>
+                    {% endif %}
+
+                    <form method="post">
+                        {% csrf_token %}
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'wp:task_detail' object.pk %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Xác nhận xóa
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

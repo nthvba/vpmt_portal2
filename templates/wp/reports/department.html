@@ -1,0 +1,296 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Báo cáo theo Phòng ban{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-box {
+        padding: 20px;
+        border-radius: 5px;
+        margin-bottom: 20px;
+        text-align: center;
+    }
+    .stat-box h3 {
+        font-size: 2.5em;
+        margin: 10px 0;
+    }
+    .chart-container {
+        position: relative;
+        height: 400px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-chart-bar"></i> Báo cáo theo Phòng ban</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item active">Báo cáo theo Phòng ban</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Phòng ban:</label>
+                            <select name="department" class="form-control">
+                                <option value="">Tất cả phòng ban</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if selected_department == dept.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Năm:</label>
+                            <select name="year" class="form-control">
+                                {% for y in years %}
+                                <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Loại kỳ:</label>
+                            <select name="period_type" class="form-control">
+                                <option value="">Tất cả</option>
+                                <option value="month" {% if period_type == 'month' %}selected{% endif %}>Tháng</option>
+                                <option value="quarter" {% if period_type == 'quarter' %}selected{% endif %}>Quý</option>
+                                <option value="year" {% if period_type == 'year' %}selected{% endif %}>Năm</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter"></i> Lọc
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-success w-100" onclick="exportReport()">
+                                <i class="fas fa-file-excel"></i> Xuất Excel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics Overview -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="stat-box bg-primary text-white">
+                <i class="fas fa-clipboard-list fa-3x"></i>
+                <h3>{{ total_programs }}</h3>
+                <p>Tổng chương trình</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-box bg-success text-white">
+                <i class="fas fa-tasks fa-3x"></i>
+                <h3>{{ total_tasks }}</h3>
+                <p>Tổng công việc</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-box bg-info text-white">
+                <i class="fas fa-check-circle fa-3x"></i>
+                <h3>{{ completed_tasks }}</h3>
+                <p>Đã hoàn thành</p>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-box bg-warning text-white">
+                <i class="fas fa-percentage fa-3x"></i>
+                <h3>{{ completion_rate }}%</h3>
+                <p>Tỷ lệ hoàn thành</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Thống kê theo trạng thái</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-bar"></i> Thống kê theo phòng ban</h5>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="departmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-table"></i> Chi tiết theo phòng ban</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Phòng ban</th>
+                                    <th>Số chương trình</th>
+                                    <th>Tổng công việc</th>
+                                    <th>Đã hoàn thành</th>
+                                    <th>Đang thực hiện</th>
+                                    <th>Quá hạn</th>
+                                    <th>Tỷ lệ hoàn thành</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in department_stats %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td><strong>{{ item.department_name }}</strong></td>
+                                    <td>{{ item.total_programs }}</td>
+                                    <td>{{ item.total_tasks }}</td>
+                                    <td><span class="badge bg-success">{{ item.completed_tasks }}</span></td>
+                                    <td><span class="badge bg-info">{{ item.in_progress_tasks }}</span></td>
+                                    <td><span class="badge bg-danger">{{ item.overdue_tasks }}</span></td>
+                                    <td>
+                                        <div class="progress" style="height: 25px;">
+                                            <div class="progress-bar bg-success" role="progressbar" 
+                                                 style="width: {{ item.completion_rate }}%"
+                                                 aria-valuenow="{{ item.completion_rate }}" 
+                                                 aria-valuemin="0" aria-valuemax="100">
+                                                {{ item.completion_rate }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="8" class="text-center text-muted">Không có dữ liệu</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Status Chart
+const statusCtx = document.getElementById('statusChart').getContext('2d');
+const statusChart = new Chart(statusCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Đã hoàn thành', 'Đang thực hiện', 'Quá hạn', 'Chưa bắt đầu'],
+        datasets: [{
+            data: [
+                {{ completed_tasks }},
+                {{ in_progress_tasks }},
+                {{ overdue_tasks }},
+                {{ not_started_tasks }}
+            ],
+            backgroundColor: [
+                '#28a745',
+                '#17a2b8',
+                '#dc3545',
+                '#6c757d'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+// Department Chart
+const deptCtx = document.getElementById('departmentChart').getContext('2d');
+const departmentChart = new Chart(deptCtx, {
+    type: 'bar',
+    data: {
+        labels: [
+            {% for item in department_stats %}
+                '{{ item.department_name }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            label: 'Tổng công việc',
+            data: [
+                {% for item in department_stats %}
+                    {{ item.total_tasks }},
+                {% endfor %}
+            ],
+            backgroundColor: '#007bff'
+        }, {
+            label: 'Đã hoàn thành',
+            data: [
+                {% for item in department_stats %}
+                    {{ item.completed_tasks }},
+                {% endfor %}
+            ],
+            backgroundColor: '#28a745'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+function exportReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'excel');
+    window.location.href = '{% url "wp:report_department" %}?' + params.toString();
+}
+</script>
+{% endblock %}

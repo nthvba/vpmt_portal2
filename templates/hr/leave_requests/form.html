@@ -1,0 +1,301 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">{{ title }}</h1>
+        <a href="{% url 'hr:leave_request_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            {{ form.non_field_errors }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.employee.label }} <span class="text-danger">*</span></label>
+                            {{ form.employee }}
+                            {% if form.employee.errors %}
+                            <div class="text-danger small">{{ form.employee.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.leave_type.label }} <span class="text-danger">*</span></label>
+                            {{ form.leave_type }}
+                            {% if form.leave_type.errors %}
+                            <div class="text-danger small">{{ form.leave_type.errors }}</div>
+                            {% endif %}
+                            <div id="leave-type-info" class="mt-2"></div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.start_date.label }} <span class="text-danger">*</span></label>
+                                {{ form.start_date }}
+                                {% if form.start_date.errors %}
+                                <div class="text-danger small">{{ form.start_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.end_date.label }} <span class="text-danger">*</span></label>
+                                {{ form.end_date }}
+                                {% if form.end_date.errors %}
+                                <div class="text-danger small">{{ form.end_date.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle"></i>
+                                <strong>Số ngày nghỉ:</strong> <span id="leave-days-display">0 ngày</span>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.reason.label }} <span class="text-danger">*</span></label>
+                            {{ form.reason }}
+                            {% if form.reason.errors %}
+                            <div class="text-danger small">{{ form.reason.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.attachment.label }}</label>
+                            {{ form.attachment }}
+                            {% if form.attachment.errors %}
+                            <div class="text-danger small">{{ form.attachment.errors }}</div>
+                            {% endif %}
+                            <small class="form-text text-muted">
+                                Định dạng: PDF, DOC, DOCX, JPG, PNG (Tối đa 5MB)
+                            </small>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'hr:leave_request_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <!-- Employee Leave Info -->
+            <div class="card shadow mb-4" id="employee-leave-info" style="display: none;">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Thông tin nghỉ phép</h6>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Tổng phép năm:</span>
+                            <span class="font-weight-bold" id="total-leave">0 ngày</span>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Đã sử dụng:</span>
+                            <span class="font-weight-bold text-danger" id="used-leave">0 ngày</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-danger" role="progressbar" id="used-progress" style="width: 0%">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Còn lại:</span>
+                            <span class="font-weight-bold text-success" id="remaining-leave">0 ngày</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar bg-success" role="progressbar" id="remaining-progress" style="width: 100%">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leave Type Info -->
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Hướng dẫn</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            Chọn loại nghỉ phép phù hợp
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            Điền đầy đủ thông tin ngày nghỉ
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            Ghi rõ lý do nghỉ phép
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            Đính kèm tài liệu nếu cần
+                        </li>
+                        <li class="mb-0">
+                            <i class="fas fa-check text-success"></i>
+                            Gửi đơn trước ít nhất 3 ngày
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Calculate leave days
+        function calculateLeaveDays() {
+            var startDate = new Date($('#id_start_date').val());
+            var endDate = new Date($('#id_end_date').val());
+            
+            if (startDate && endDate && endDate >= startDate) {
+                var timeDiff = Math.abs(endDate.getTime() - startDate.getTime());
+                var diffDays = Math.ceil(timeDiff / (1000 * 3600 * 24)) + 1;
+                
+                // Exclude weekends
+                var count = 0;
+                var currentDate = new Date(startDate);
+                while (currentDate <= endDate) {
+                    var dayOfWeek = currentDate.getDay();
+                    if (dayOfWeek !== 0 && dayOfWeek !== 6) { // Not Sunday or Saturday
+                        count++;
+                    }
+                    currentDate.setDate(currentDate.getDate() + 1);
+                }
+                
+                $('#leave-days-display').text(count + ' ngày');
+            } else {
+                $('#leave-days-display').text('0 ngày');
+            }
+        }
+        
+        $('#id_start_date, #id_end_date').on('change', calculateLeaveDays);
+        
+        // Load employee leave info
+        $('#id_employee').on('change', function() {
+            var employeeId = $(this).val();
+            if (employeeId) {
+                $.ajax({
+                    url: '/hr/api/employees/' + employeeId + '/leave-info/',
+                    success: function(data) {
+                        $('#total-leave').text(data.total_leave + ' ngày');
+                        $('#used-leave').text(data.used_leave + ' ngày');
+                        $('#remaining-leave').text(data.remaining_leave + ' ngày');
+                        
+                        var usedPercentage = (data.used_leave / data.total_leave) * 100;
+                        var remainingPercentage = (data.remaining_leave / data.total_leave) * 100;
+                        
+                        $('#used-progress').css('width', usedPercentage + '%');
+                        $('#remaining-progress').css('width', remainingPercentage + '%');
+                        
+                        $('#employee-leave-info').show();
+                    }
+                });
+            } else {
+                $('#employee-leave-info').hide();
+            }
+        });
+        
+        // Load leave type info
+        $('#id_leave_type').on('change', function() {
+            var leaveTypeId = $(this).val();
+            if (leaveTypeId) {
+                $.ajax({
+                    url: '/hr/api/leave-types/' + leaveTypeId + '/',
+                    success: function(data) {
+                        var html = '<div class="alert alert-info">';
+                        html += '<strong>' + data.name + '</strong><br>';
+                        html += '<small>' + data.description + '</small><br>';
+                        if (data.is_paid) {
+                            html += '<span class="badge bg-success mt-2">Có lương</span>';
+                        } else {
+                            html += '<span class="badge bg-secondary mt-2">Không lương</span>';
+                        }
+                        if (data.requires_approval) {
+                            html += ' <span class="badge bg-warning mt-2">Cần phê duyệt</span>';
+                        }
+                        html += '</div>';
+                        $('#leave-type-info').html(html);
+                    }
+                });
+            } else {
+                $('#leave-type-info').html('');
+            }
+        });
+        
+        // Trigger on page load if editing
+        {% if leave_request %}
+        $('#id_employee').trigger('change');
+        $('#id_leave_type').trigger('change');
+        calculateLeaveDays();
+        {% endif %}
+        
+        // Date validation
+        $('#id_end_date').on('change', function() {
+            var startDate = new Date($('#id_start_date').val());
+            var endDate = new Date($(this).val());
+            
+            if (endDate < startDate) {
+                alert('Ngày kết thúc phải sau ngày bắt đầu!');
+                $(this).val('');
+            }
+        });
+        
+        // File upload validation
+        $('#id_attachment').on('change', function() {
+            var file = this.files[0];
+            if (file) {
+                var fileSize = file.size / 1024 / 1024; // MB
+                var allowedTypes = ['application/pdf', 'application/msword', 
+                                   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                   'image/jpeg', 'image/png'];
+                
+                if (fileSize > 5) {
+                    alert('Kích thước file không được vượt quá 5MB!');
+                    $(this).val('');
+                    return;
+                }
+                
+                if (!allowedTypes.includes(file.type)) {
+                    alert('Định dạng file không được hỗ trợ!');
+                    $(this).val('');
+                    return;
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}
+

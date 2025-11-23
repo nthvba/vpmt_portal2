@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Danh sách loại nghỉ phép{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Danh sách loại nghỉ phép</h1>
+        {% if perms.hr.add_leavetype %}
+        <a href="{% url 'hr:leave_type_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Thêm loại nghỉ phép
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Leave Type List -->
+    <div class="row">
+        {% for leave_type in leave_types %}
+        <div class="col-md-6 col-lg-4 mb-4">
+            <div class="card shadow h-100" style="border-left: 4px solid {{ leave_type.color }}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h5 class="card-title mb-0">{{ leave_type.name }}</h5>
+                        <div>
+                            {% if leave_type.is_paid %}
+                                <span class="badge bg-success">Có lương</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Không lương</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <p class="text-muted small mb-2">
+                        <strong>Mã:</strong> {{ leave_type.code }}
+                    </p>
+                    
+                    <p class="card-text">{{ leave_type.description|truncatewords:20 }}</p>
+                    
+                    <div class="mb-2">
+                        {% if leave_type.requires_approval %}
+                            <span class="badge bg-warning">
+                                <i class="fas fa-check-circle"></i> Cần phê duyệt
+                            </span>
+                        {% endif %}
+                        {% if leave_type.max_days_per_year %}
+                            <span class="badge bg-info">
+                                <i class="fas fa-calendar-day"></i> Tối đa {{ leave_type.max_days_per_year }} ngày/năm
+                            </span>
+                        {% endif %}
+                    </div>
+
+                    <div class="mt-3">
+                        <span class="text-muted small">
+                            <i class="fas fa-users"></i> {{ leave_type.request_count }} đơn
+                        </span>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <div class="btn-group btn-group-sm w-100">
+                        <a href="{% url 'hr:leave_type_detail' leave_type.pk %}" 
+                           class="btn btn-info">
+                            <i class="fas fa-eye"></i> Chi tiết
+                        </a>
+                        {% if perms.hr.change_leavetype %}
+                        <a href="{% url 'hr:leave_type_edit' leave_type.pk %}" 
+                           class="btn btn-warning">
+                            <i class="fas fa-edit"></i> Sửa
+                        </a>
+                        {% endif %}
+                        {% if perms.hr.delete_leavetype %}
+                        <a href="{% url 'hr:leave_type_delete' leave_type.pk %}" 
+                           class="btn btn-danger btn-delete">
+                            <i class="fas fa-trash"></i> Xóa
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle"></i> Chưa có loại nghỉ phép nào
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

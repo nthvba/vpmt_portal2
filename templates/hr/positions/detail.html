@@ -1,0 +1,197 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Chi tiết chức vụ - {{ position.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="h3 mb-0">Chi tiết chức vụ</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'hr:dashboard' %}">HR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:position_list' %}">Chức vụ</a></li>
+                    <li class="breadcrumb-item active">{{ position.name }}</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a href="{% url 'hr:position_edit' position.id %}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Sửa
+            </a>
+            <a href="{% url 'hr:position_delete' position.id %}" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Xóa
+            </a>
+            <a href="{% url 'hr:position_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Position Information -->
+        <div class="col-md-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-info-circle"></i> Thông tin chức vụ
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-borderless">
+                        <tr>
+                            <th width="40%">Mã chức vụ:</th>
+                            <td><strong>{{ position.code }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Tên chức vụ:</th>
+                            <td><strong>{{ position.name }}</strong></td>
+                        </tr>
+                        <tr>
+                            <th>Mô tả:</th>
+                            <td>{{ position.description|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Cấp độ:</th>
+                            <td>
+                                <span class="badge bg-info">{{ position.level }}</span>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Trạng thái:</th>
+                            <td>
+                                {% if position.is_active %}
+                                    <span class="badge bg-success">
+                                        <i class="fas fa-check-circle"></i> Đang hoạt động
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">
+                                        <i class="fas fa-times-circle"></i> Không hoạt động
+                                    </span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Ngày tạo:</th>
+                            <td>{{ position.created_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Cập nhật lần cuối:</th>
+                            <td>{{ position.updated_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="col-md-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-bar"></i> Thống kê
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h2 class="text-primary mb-0">{{ total_employees }}</h2>
+                                <small class="text-muted">Tổng số nhân viên</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="border rounded p-3">
+                                <h2 class="text-success mb-0">{{ active_employees }}</h2>
+                                <small class="text-muted">Đang làm việc</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    {% if position.description %}
+                    <hr>
+                    <h6 class="font-weight-bold">Mô tả chi tiết:</h6>
+                    <p class="text-muted">{{ position.description|linebreaks }}</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Employees List -->
+    <div class="card shadow">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-users"></i> Danh sách nhân viên ({{ employees.count }})
+            </h6>
+        </div>
+        <div class="card-body">
+            {% if employees %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Mã NV</th>
+                            <th>Họ tên</th>
+                            <th>Phòng ban</th>
+                            <th>Email</th>
+                            <th>Điện thoại</th>
+                            <th>Trạng thái</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in employees %}
+                        <tr>
+                            <td><strong>{{ employee.employee_code }}</strong></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if employee.avatar %}
+                                        <img src="{{ employee.avatar.url }}" class="rounded-circle me-2" 
+                                             width="32" height="32" alt="{{ employee.full_name }}">
+                                    {% else %}
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" 
+                                             style="width: 32px; height: 32px;">
+                                            {{ employee.full_name|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                    {{ employee.full_name }}
+                                </div>
+                            </td>
+                            <td>{{ employee.department.name }}</td>
+                            <td>{{ employee.work_email|default:employee.personal_email }}</td>
+                            <td>{{ employee.phone }}</td>
+                            <td>
+                                {% if employee.status == 'active' %}
+                                    <span class="badge bg-success">Đang làm việc</span>
+                                {% elif employee.status == 'on_leave' %}
+                                    <span class="badge bg-warning">Nghỉ phép</span>
+                                {% elif employee.status == 'resigned' %}
+                                    <span class="badge bg-danger">Đã nghỉ việc</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ employee.get_status_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a href="{% url 'hr:employee_detail' employee.id %}" 
+                                   class="btn btn-sm btn-info" title="Xem chi tiết">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-users fa-3x mb-3"></i>
+                <p>Chưa có nhân viên nào ở chức vụ này</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

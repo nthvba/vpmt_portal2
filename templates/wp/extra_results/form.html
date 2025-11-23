@@ -1,0 +1,212 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Sửa{% else %}Thêm{% endif %} Kết quả Công việc Phát sinh{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>{% if form.instance.pk %}Sửa{% else %}Thêm{% endif %} Kết quả Công việc Phát sinh</h2>
+                <a href="{% url 'wp:extra_task_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                        {% endif %}
+
+                        <div class="form-group">
+                            <label for="{{ form.extra_task.id_for_label }}">Công việc phát sinh <span class="text-danger">*</span></label>
+                            {{ form.extra_task }}
+                            {% if form.extra_task.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.extra_task.errors }}
+                            </div>
+                            {% endif %}
+                            {% if extra_task %}
+                            <small class="form-text text-muted">
+                                <strong>Nội dung:</strong> {{ extra_task.content }}<br>
+                                <strong>Đơn vị:</strong> {{ extra_task.department.name }}
+                            </small>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.content.id_for_label }}">Nội dung kết quả <span class="text-danger">*</span></label>
+                            {{ form.content }}
+                            {% if form.content.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.content.errors }}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Mô tả chi tiết kết quả thực hiện công việc</small>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.completion_status.id_for_label }}">Trạng thái <span class="text-danger">*</span></label>
+                                    {{ form.completion_status }}
+                                    {% if form.completion_status.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.completion_status.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label for="{{ form.completion_date.id_for_label }}">Ngày hoàn thành</label>
+                                    {{ form.completion_date }}
+                                    {% if form.completion_date.errors %}
+                                    <div class="invalid-feedback d-block">
+                                        {{ form.completion_date.errors }}
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.executor.id_for_label }}">Người thực hiện <span class="text-danger">*</span></label>
+                            {{ form.executor }}
+                            {% if form.executor.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.executor.errors }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.coordinators.id_for_label }}">Người phối hợp</label>
+                            {{ form.coordinators }}
+                            {% if form.coordinators.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.coordinators.errors }}
+                            </div>
+                            {% endif %}
+                            <small class="form-text text-muted">Giữ Ctrl (hoặc Cmd) để chọn nhiều người</small>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="{{ form.attachment.id_for_label }}">Tài liệu đính kèm</label>
+                            {{ form.attachment }}
+                            {% if form.attachment.errors %}
+                            <div class="invalid-feedback d-block">
+                                {{ form.attachment.errors }}
+                            </div>
+                            {% endif %}
+                            {% if form.instance.attachment %}
+                            <div class="mt-2">
+                                <a href="{{ form.instance.attachment.url }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    <i class="fas fa-paperclip"></i> Xem file hiện tại
+                                </a>
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <hr>
+
+                        <div class="form-group mb-0">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Lưu
+                            </button>
+                            <a href="{% url 'wp:extra_task_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Hủy
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Hướng dẫn</h5>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li class="mb-2">
+                            <i class="fas fa-info-circle text-info"></i>
+                            Các trường có dấu <span class="text-danger">*</span> là bắt buộc
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success"></i>
+                            <strong>Hoàn thành:</strong> Công việc đã hoàn thành
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-spinner text-warning"></i>
+                            <strong>Đang thực hiện:</strong> Công việc đang được thực hiện
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-clock text-secondary"></i>
+                            <strong>Chưa thực hiện:</strong> Công việc chưa bắt đầu
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-paperclip text-primary"></i>
+                            Có thể đính kèm file tài liệu (PDF, Word, Excel, hình ảnh)
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            {% if extra_task %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Thông tin Công việc</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>Nội dung:</strong><br>{{ extra_task.content }}</p>
+                    <p><strong>Đơn vị:</strong><br>{{ extra_task.department.name }}</p>
+                    <p><strong>Danh mục:</strong><br>{{ extra_task.work_category.name }}</p>
+                    <p><strong>Chỉ đạo:</strong><br>{{ extra_task.director.get_full_name }}</p>
+                    <p><strong>Phân công:</strong><br>{{ extra_task.assignee.get_full_name }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Form validation
+    $('form').submit(function(e) {
+        let isValid = true;
+        
+        // Check required fields
+        $('input[required], select[required], textarea[required]').each(function() {
+            if (!$(this).val()) {
+                isValid = false;
+                $(this).addClass('is-invalid');
+            } else {
+                $(this).removeClass('is-invalid');
+            }
+        });
+
+        if (!isValid) {
+            e.preventDefault();
+            alert('Vui lòng điền đầy đủ các trường bắt buộc!');
+        }
+    });
+});
+</script>
+{% endblock %}

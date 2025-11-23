@@ -1,0 +1,319 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Báo cáo Tổng hợp{% endblock %}
+
+{% block extra_css %}
+<style>
+    .summary-card {
+        border-left: 4px solid;
+        margin-bottom: 20px;
+    }
+    .summary-card.blue { border-left-color: #007bff; }
+    .summary-card.green { border-left-color: #28a745; }
+    .summary-card.orange { border-left-color: #fd7e14; }
+    .summary-card.red { border-left-color: #dc3545; }
+    
+    .category-progress {
+        margin-bottom: 15px;
+    }
+    .category-progress .progress {
+        height: 30px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-file-alt"></i> Báo cáo Tổng hợp</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item active">Báo cáo Tổng hợp</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Năm:</label>
+                            <select name="year" class="form-control">
+                                {% for y in years %}
+                                <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Phòng ban:</label>
+                            <select name="department" class="form-control">
+                                <option value="">Tất cả phòng ban</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if selected_department == dept.id|stringformat:"s" %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Trạng thái:</label>
+                            <select name="status" class="form-control">
+                                <option value="">Tất cả</option>
+                                <option value="draft" {% if status == 'draft' %}selected{% endif %}>Nháp</option>
+                                <option value="pending" {% if status == 'pending' %}selected{% endif %}>Chờ phê duyệt</option>
+                                <option value="approved" {% if status == 'approved' %}selected{% endif %}>Đã phê duyệt</option>
+                                <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Từ chối</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter"></i> Lọc
+                            </button>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-success w-100" onclick="exportReport()">
+                                <i class="fas fa-file-excel"></i> Xuất Excel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overall Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card summary-card blue">
+                <div class="card-body text-center">
+                    <i class="fas fa-clipboard-list fa-3x text-primary mb-3"></i>
+                    <h3>{{ total_programs }}</h3>
+                    <p class="text-muted">Tổng chương trình</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card green">
+                <div class="card-body text-center">
+                    <i class="fas fa-tasks fa-3x text-success mb-3"></i>
+                    <h3>{{ total_tasks }}</h3>
+                    <p class="text-muted">Tổng công việc</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card orange">
+                <div class="card-body text-center">
+                    <i class="fas fa-check-circle fa-3x text-warning mb-3"></i>
+                    <h3>{{ completed_tasks }}</h3>
+                    <p class="text-muted">Đã hoàn thành</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card summary-card red">
+                <div class="card-body text-center">
+                    <i class="fas fa-exclamation-triangle fa-3x text-danger mb-3"></i>
+                    <h3>{{ overdue_tasks }}</h3>
+                    <p class="text-muted">Quá hạn</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress by Category -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Tiến độ theo Danh mục Công việc</h5>
+                </div>
+                <div class="card-body">
+                    {% for category in category_stats %}
+                    <div class="category-progress">
+                        <div class="d-flex justify-content-between mb-2">
+                            <strong>{{ category.name }}</strong>
+                            <span>{{ category.completed }}/{{ category.total }} ({{ category.rate }}%)</span>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar {% if category.rate >= 80 %}bg-success{% elif category.rate >= 50 %}bg-warning{% else %}bg-danger{% endif %}" 
+                                 role="progressbar" 
+                                 style="width: {{ category.rate }}%"
+                                 aria-valuenow="{{ category.rate }}" 
+                                 aria-valuemin="0" aria-valuemax="100">
+                                {{ category.rate }}%
+                            </div>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="text-center text-muted">Không có dữ liệu</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Phân bổ theo Phòng ban</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="departmentPieChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-chart-line"></i> Xu hướng theo Tháng</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="trendChart" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Top Performers -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-trophy"></i> Top Phòng ban hoàn thành tốt</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for dept in top_departments %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ forloop.counter }}. {{ dept.name }}</h6>
+                                <small class="text-muted">{{ dept.completed }}/{{ dept.total }} công việc</small>
+                            </div>
+                            <span class="badge bg-success rounded-pill">{{ dept.rate }}%</span>
+                        </div>
+                        {% empty %}
+                        <p class="text-center text-muted">Không có dữ liệu</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-circle"></i> Phòng ban cần cải thiện</h5>
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        {% for dept in bottom_departments %}
+                        <div class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <h6 class="mb-1">{{ forloop.counter }}. {{ dept.name }}</h6>
+                                <small class="text-muted">{{ dept.completed }}/{{ dept.total }} công việc</small>
+                            </div>
+                            <span class="badge bg-danger rounded-pill">{{ dept.rate }}%</span>
+                        </div>
+                        {% empty %}
+                        <p class="text-center text-muted">Không có dữ liệu</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// Department Pie Chart
+const deptPieCtx = document.getElementById('departmentPieChart').getContext('2d');
+const departmentPieChart = new Chart(deptPieCtx, {
+    type: 'pie',
+    data: {
+        labels: [
+            {% for dept in department_distribution %}
+                '{{ dept.name }}',
+            {% endfor %}
+        ],
+        datasets: [{
+            data: [
+                {% for dept in department_distribution %}
+                    {{ dept.total }},
+                {% endfor %}
+            ],
+            backgroundColor: [
+                '#007bff', '#28a745', '#ffc107', '#dc3545', '#17a2b8',
+                '#6c757d', '#fd7e14', '#20c997', '#6f42c1', '#e83e8c'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'right',
+            }
+        }
+    }
+});
+
+// Trend Chart
+const trendCtx = document.getElementById('trendChart').getContext('2d');
+const trendChart = new Chart(trendCtx, {
+    type: 'line',
+    data: {
+        labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+        datasets: [{
+            label: 'Tổng công việc',
+            data: {{ monthly_total|safe }},
+            borderColor: '#007bff',
+            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+            tension: 0.4
+        }, {
+            label: 'Đã hoàn thành',
+            data: {{ monthly_completed|safe }},
+            borderColor: '#28a745',
+            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+            tension: 0.4
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true
+            }
+        },
+        plugins: {
+            legend: {
+                position: 'bottom',
+            }
+        }
+    }
+});
+
+function exportReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'excel');
+    window.location.href = '{% url "wp:report_summary" %}?' + params.toString();
+}
+</script>
+{% endblock %}

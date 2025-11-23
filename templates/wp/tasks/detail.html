@@ -1,0 +1,217 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Chi tiết Công việc{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-tasks"></i> Chi tiết Công việc</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:program_detail' task.work_program.pk %}">{{ task.work_program.code }}</a></li>
+                    <li class="breadcrumb-item active">Chi tiết công việc</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Task Info -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Thông tin công việc</h5>
+                    <div>
+                        {% if perms.wp.change_worktask %}
+                        <a href="{% url 'wp:task_edit' task.pk %}" class="btn btn-sm btn-warning">
+                            <i class="fas fa-edit"></i> Sửa
+                        </a>
+                        {% endif %}
+                        {% if perms.wp.delete_worktask %}
+                        <a href="{% url 'wp:task_delete' task.pk %}" class="btn btn-sm btn-danger">
+                            <i class="fas fa-trash"></i> Xóa
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <tr>
+                            <th width="30%">Chương trình:</th>
+                            <td>
+                                <a href="{% url 'wp:program_detail' task.work_program.pk %}">
+                                    {{ task.work_program.code }} - {{ task.work_program.name }}
+                                </a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Danh mục công việc:</th>
+                            <td>
+                                {{ task.work_category.level|get_level_badge }}
+                                {{ task.work_category.code }} - {{ task.work_category.name }}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Nội dung công việc:</th>
+                            <td>{{ task.content }}</td>
+                        </tr>
+                        <tr>
+                            <th>Người chỉ đạo:</th>
+                            <td>
+                                {% if task.director %}
+                                    {{ task.director.full_name }}
+                                {% else %}
+                                    <span class="text-muted">Không có</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Người thực hiện:</th>
+                            <td>
+                                {% if task.assignee %}
+                                    {{ task.assignee.full_name }}
+                                {% else %}
+                                    <span class="text-muted">Không có</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Thời gian hoàn thành:</th>
+                            <td>
+                                {{ task.deadline|date:"d/m/Y" }}
+                                {% if task.is_overdue %}
+                                    <span class="badge bg-danger ms-2">Quá hạn</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Thứ tự:</th>
+                            <td>{{ task.order }}</td>
+                        </tr>
+                        {% if task.notes %}
+                        <tr>
+                            <th>Ghi chú:</th>
+                            <td>{{ task.notes }}</td>
+                        </tr>
+                        {% endif %}
+                        <tr>
+                            <th>Người tạo:</th>
+                            <td>{{ task.created_by.get_full_name|default:task.created_by.username }}</td>
+                        </tr>
+                        <tr>
+                            <th>Ngày tạo:</th>
+                            <td>{{ task.created_at|date:"d/m/Y H:i" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Results -->
+            <div class="card">
+                <div class="card-header bg-success text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-check-circle"></i> Kết quả thực hiện ({{ results.count }})</h5>
+                    {% if perms.wp.add_taskresult %}
+                    <a href="{% url 'wp:result_create' task.pk %}" class="btn btn-sm btn-light">
+                        <i class="fas fa-plus"></i> Thêm kết quả
+                    </a>
+                    {% endif %}
+                </div>
+                <div class="card-body">
+                    {% if results %}
+                        {% for result in results %}
+                        <div class="card mb-3">
+                            <div class="card-header d-flex justify-content-between align-items-center">
+                                <div>
+                                    {{ result.completion_status|get_completion_badge }}
+                                    <small class="text-muted ms-2">{{ result.created_at|date:"d/m/Y H:i" }}</small>
+                                </div>
+                                <div>
+                                    {% if perms.wp.change_taskresult %}
+                                    <a href="{% url 'wp:result_edit' result.pk %}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if perms.wp.delete_taskresult %}
+                                    <a href="{% url 'wp:result_delete' result.pk %}" class="btn btn-sm btn-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="card-body">
+                                <p><strong>Nội dung:</strong> {{ result.content }}</p>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <p><strong>Người thực hiện:</strong> 
+                                            {% if result.executor %}
+                                                {{ result.executor.full_name }}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <p><strong>Ngày hoàn thành:</strong> 
+                                            {% if result.completion_date %}
+                                                {{ result.completion_date|date:"d/m/Y" }}
+                                            {% else %}
+                                                <span class="text-muted">-</span>
+                                            {% endif %}
+                                        </p>
+                                    </div>
+                                </div>
+                                {% if result.coordinators.exists %}
+                                <p><strong>Người phối hợp:</strong> 
+                                    {% for coordinator in result.coordinators.all %}
+                                        <span class="badge bg-info">{{ coordinator.full_name }}</span>
+                                    {% endfor %}
+                                </p>
+                                {% endif %}
+                                {% if result.attachments %}
+                                <p><strong>Tài liệu đính kèm:</strong> 
+                                    <a href="{{ result.attachments.url }}" target="_blank">
+                                        <i class="fas fa-file-download"></i> Tải xuống
+                                    </a>
+                                </p>
+                                {% endif %}
+                                {% if result.notes %}
+                                <p><strong>Ghi chú:</strong> {{ result.notes }}</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-center text-muted">Chưa có kết quả thực hiện</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Quick Actions -->
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-bolt"></i> Thao tác nhanh</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        {% if perms.wp.add_taskresult %}
+                        <a href="{% url 'wp:result_create' task.pk %}" class="btn btn-success">
+                            <i class="fas fa-plus"></i> Thêm kết quả
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'wp:program_detail' task.work_program.pk %}" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Quay lại chương trình
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

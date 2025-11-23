@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Dashboard - Quản lý Chương trình Công tác{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stat-card {
+        border-left: 4px solid;
+        transition: transform 0.2s;
+    }
+    .stat-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .stat-card.primary { border-left-color: #007bff; }
+    .stat-card.warning { border-left-color: #ffc107; }
+    .stat-card.success { border-left-color: #28a745; }
+    .stat-card.info { border-left-color: #17a2b8; }
+    
+    .task-item {
+        border-left: 3px solid #dee2e6;
+        padding: 10px;
+        margin-bottom: 10px;
+        background: #f8f9fa;
+    }
+    .task-item.overdue { border-left-color: #dc3545; }
+    .task-item.upcoming { border-left-color: #ffc107; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-tachometer-alt"></i> Dashboard Chương trình Công tác</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item active">Dashboard Chương trình Công tác</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card stat-card primary">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Tổng chương trình</h6>
+                            <h3 class="mb-0">{{ total_programs }}</h3>
+                        </div>
+                        <div class="text-primary">
+                            <i class="fas fa-clipboard-list fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card warning">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Chờ phê duyệt</h6>
+                            <h3 class="mb-0">{{ pending_programs }}</h3>
+                        </div>
+                        <div class="text-warning">
+                            <i class="fas fa-clock fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card success">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Đã phê duyệt</h6>
+                            <h3 class="mb-0">{{ approved_programs }}</h3>
+                        </div>
+                        <div class="text-success">
+                            <i class="fas fa-check-circle fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3">
+            <div class="card stat-card info">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <h6 class="text-muted mb-2">Tổng công việc</h6>
+                            <h3 class="mb-0">{{ total_tasks }}</h3>
+                        </div>
+                        <div class="text-info">
+                            <i class="fas fa-tasks fa-3x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Upcoming Tasks -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-warning text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Công việc sắp đến hạn</h5>
+                </div>
+                <div class="card-body">
+                    {% if upcoming_tasks %}
+                        {% for task in upcoming_tasks %}
+                        <div class="task-item upcoming">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ task.work_category.name }}</strong>
+                                    <p class="mb-1">{{ task.content|truncatewords:15 }}</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> {{ task.assignee.full_name }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-warning">{{ task.deadline|date:"d/m/Y" }}</span>
+                                    <br>
+                                    <a href="{% url 'wp:task_detail' task.pk %}" class="btn btn-sm btn-outline-primary mt-2">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">Không có công việc sắp đến hạn</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Overdue Tasks -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-times-circle"></i> Công việc quá hạn</h5>
+                </div>
+                <div class="card-body">
+                    {% if overdue_tasks %}
+                        {% for task in overdue_tasks %}
+                        <div class="task-item overdue">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <strong>{{ task.work_category.name }}</strong>
+                                    <p class="mb-1">{{ task.content|truncatewords:15 }}</p>
+                                    <small class="text-muted">
+                                        <i class="fas fa-user"></i> {{ task.assignee.full_name }}
+                                    </small>
+                                </div>
+                                <div class="text-end">
+                                    <span class="badge bg-danger">{{ task.deadline|date:"d/m/Y" }}</span>
+                                    <br>
+                                    <a href="{% url 'wp:task_detail' task.pk %}" class="btn btn-sm btn-outline-primary mt-2">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="text-muted text-center">Không có công việc quá hạn</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Programs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> Chương trình công tác gần đây</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Mã CT</th>
+                                    <th>Tên chương trình</th>
+                                    <th>Phòng ban</th>
+                                    <th>Kỳ</th>
+                                    <th>Trạng thái</th>
+                                    <th>Số công việc</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for program in recent_programs %}
+                                <tr>
+                                    <td>{{ program.code }}</td>
+                                    <td>{{ program.name }}</td>
+                                    <td>{{ program.department.name }}</td>
+                                    <td>
+                                        {% if program.period_type == 'month' %}
+                                            Tháng {{ program.month }}/{{ program.year }}
+                                        {% elif program.period_type == 'quarter' %}
+                                            Quý {{ program.quarter }}/{{ program.year }}
+                                        {% else %}
+                                            Năm {{ program.year }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ program.status|get_status_badge }}</td>
+                                    <td>{{ program.get_total_tasks }}</td>
+                                    <td>
+                                        <a href="{% url 'wp:program_detail' program.pk %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="7" class="text-center text-muted">Chưa có chương trình công tác</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Chart -->
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-chart-pie"></i> Thống kê theo trạng thái</h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="statusChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    // Status Chart
+    const ctx = document.getElementById('statusChart').getContext('2d');
+    const statusChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Nháp', 'Chờ phê duyệt', 'Đã phê duyệt', 'Từ chối'],
+            datasets: [{
+                data: [
+                    {{ status_stats.draft }},
+                    {{ status_stats.pending }},
+                    {{ status_stats.approved }},
+                    {{ status_stats.rejected }}
+                ],
+                backgroundColor: [
+                    '#6c757d',
+                    '#ffc107',
+                    '#28a745',
+                    '#dc3545'
+                ]
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

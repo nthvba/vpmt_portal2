@@ -1,0 +1,256 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Báo cáo Kết quả{% endblock %}
+
+{% block extra_css %}
+<style>
+.result-card {
+    margin-bottom: 1rem;
+    border-left: 4px solid #007bff;
+}
+
+.result-card.completed {
+    border-left-color: #28a745;
+}
+
+.result-card.in-progress {
+    border-left-color: #ffc107;
+}
+
+.result-card.pending {
+    border-left-color: #6c757d;
+}
+
+.attachment-link {
+    display: inline-block;
+    margin-top: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <h2>Báo cáo Kết quả Thực hiện</h2>
+                <a href="{% url 'wp:report_list' %}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Quay lại
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="row mb-3">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="form-inline">
+                        <div class="form-group mr-2">
+                            <label for="year" class="mr-2">Năm:</label>
+                            <select name="year" id="year" class="form-control">
+                                {% for y in years %}
+                                <option value="{{ y }}" {% if y == selected_year|add:0 %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-group mr-2">
+                            <label for="department" class="mr-2">Đơn vị:</label>
+                            <select name="department" id="department" class="form-control">
+                                <option value="">Tất cả</option>
+                                {% for dept in departments %}
+                                <option value="{{ dept.id }}" {% if dept.id|stringformat:"s" == selected_department %}selected{% endif %}>
+                                    {{ dept.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="form-group mr-2">
+                            <label for="completion_status" class="mr-2">Trạng thái:</label>
+                            <select name="completion_status" id="completion_status" class="form-control">
+                                <option value="">Tất cả</option>
+                                <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Hoàn thành</option>
+                                <option value="in_progress" {% if selected_status == 'in_progress' %}selected{% endif %}>Đang thực hiện</option>
+                                <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Chưa thực hiện</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group mr-2">
+                            <label for="executor" class="mr-2">Người thực hiện:</label>
+                            <input type="text" name="executor" id="executor" class="form-control" 
+                                   value="{{ selected_executor }}" placeholder="Tìm theo tên...">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-filter"></i> Lọc
+                        </button>
+
+                        <a href="?export=excel&year={{ selected_year }}&department={{ selected_department }}&completion_status={{ selected_status }}" 
+                           class="btn btn-success ml-2">
+                            <i class="fas fa-file-excel"></i> Xuất Excel
+                        </a>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-3">
+        <div class="col-md-3">
+            <div class="info-box">
+                <span class="info-box-icon bg-info"><i class="fas fa-clipboard-check"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Tổng kết quả</span>
+                    <span class="info-box-number">{{ total_results }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="info-box">
+                <span class="info-box-icon bg-success"><i class="fas fa-check-circle"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Hoàn thành</span>
+                    <span class="info-box-number">{{ completed_count }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="info-box">
+                <span class="info-box-icon bg-warning"><i class="fas fa-spinner"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Đang thực hiện</span>
+                    <span class="info-box-number">{{ in_progress_count }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-3">
+            <div class="info-box">
+                <span class="info-box-icon bg-secondary"><i class="fas fa-clock"></i></span>
+                <div class="info-box-content">
+                    <span class="info-box-text">Chưa thực hiện</span>
+                    <span class="info-box-number">{{ pending_count }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Results List -->
+    <div class="row">
+        <div class="col-12">
+            {% if results %}
+            {% for result in results %}
+            <div class="card result-card {{ result.completion_status }}">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6 class="mb-2">
+                                <strong>Công việc:</strong> {{ result.work_task.content }}
+                            </h6>
+                            <p class="mb-1">
+                                <strong>Chương trình:</strong> 
+                                <a href="{% url 'wp:program_detail' result.work_task.work_program.pk %}">
+                                    {{ result.work_task.work_program.name }}
+                                </a>
+                            </p>
+                            <p class="mb-1">
+                                <strong>Danh mục:</strong> {{ result.work_task.work_category.name }}
+                            </p>
+                            <p class="mb-1">
+                                <strong>Nội dung kết quả:</strong> {{ result.content }}
+                            </p>
+                            {% if result.attachment %}
+                            <a href="{{ result.attachment.url }}" class="btn btn-sm btn-outline-primary attachment-link" target="_blank">
+                                <i class="fas fa-paperclip"></i> Xem tài liệu đính kèm
+                            </a>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <p class="mb-1">
+                                <strong>Người thực hiện:</strong> {{ result.executor.get_full_name }}
+                            </p>
+                            {% if result.coordinators.all %}
+                            <p class="mb-1">
+                                <strong>Phối hợp:</strong>
+                                {% for coord in result.coordinators.all %}
+                                {{ coord.get_full_name }}{% if not forloop.last %}, {% endif %}
+                                {% endfor %}
+                            </p>
+                            {% endif %}
+                            <p class="mb-1">
+                                <strong>Ngày hoàn thành:</strong> {{ result.completion_date|default:"Chưa xác định" }}
+                            </p>
+                            <p class="mb-1">
+                                <strong>Trạng thái:</strong>
+                                {% if result.completion_status == 'completed' %}
+                                <span class="badge badge-success">Hoàn thành</span>
+                                {% elif result.completion_status == 'in_progress' %}
+                                <span class="badge badge-warning">Đang thực hiện</span>
+                                {% else %}
+                                <span class="badge badge-secondary">Chưa thực hiện</span>
+                                {% endif %}
+                            </p>
+                            <p class="mb-0">
+                                <small class="text-muted">
+                                    Cập nhật: {{ result.updated_at|date:"d/m/Y H:i" }}
+                                </small>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+
+            <!-- Pagination -->
+            {% if is_paginated %}
+            <div class="row">
+                <div class="col-12">
+                    <nav>
+                        <ul class="pagination justify-content-center">
+                            {% if page_obj.has_previous %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page=1&year={{ selected_year }}&department={{ selected_department }}&completion_status={{ selected_status }}&executor={{ selected_executor }}">Đầu</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.previous_page_number }}&year={{ selected_year }}&department={{ selected_department }}&completion_status={{ selected_status }}&executor={{ selected_executor }}">Trước</a>
+                            </li>
+                            {% endif %}
+
+                            <li class="page-item active">
+                                <span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span>
+                            </li>
+
+                            {% if page_obj.has_next %}
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.next_page_number }}&year={{ selected_year }}&department={{ selected_department }}&completion_status={{ selected_status }}&executor={{ selected_executor }}">Sau</a>
+                            </li>
+                            <li class="page-item">
+                                <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&year={{ selected_year }}&department={{ selected_department }}&completion_status={{ selected_status }}&executor={{ selected_executor }}">Cuối</a>
+                            </li>
+                            {% endif %}
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+            {% endif %}
+
+            {% else %}
+            <div class="card">
+                <div class="card-body">
+                    <div class="alert alert-info mb-0">
+                        <i class="fas fa-info-circle"></i> Không có kết quả nào phù hợp với điều kiện lọc.
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

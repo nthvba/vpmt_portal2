@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">{{ title }}</h1>
+        <a href="{% url 'hr:leave_type_list' %}" class="btn btn-secondary">
+            <i class="fas fa-arrow-left"></i> Quay lại
+        </a>
+    </div>
+
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow">
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger alert-dismissible fade show">
+                            {{ form.non_field_errors }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        {% endif %}
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.code.label }} <span class="text-danger">*</span></label>
+                                {{ form.code }}
+                                {% if form.code.errors %}
+                                <div class="text-danger small">{{ form.code.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.name.label }} <span class="text-danger">*</span></label>
+                                {{ form.name }}
+                                {% if form.name.errors %}
+                                <div class="text-danger small">{{ form.name.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.description.label }}</label>
+                            {{ form.description }}
+                            {% if form.description.errors %}
+                            <div class="text-danger small">{{ form.description.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.color.label }}</label>
+                                {{ form.color }}
+                                {% if form.color.errors %}
+                                <div class="text-danger small">{{ form.color.errors }}</div>
+                                {% endif %}
+                                <small class="form-text text-muted">Chọn màu để phân biệt loại nghỉ phép</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.max_days_per_year.label }}</label>
+                                {{ form.max_days_per_year }}
+                                {% if form.max_days_per_year.errors %}
+                                <div class="text-danger small">{{ form.max_days_per_year.errors }}</div>
+                                {% endif %}
+                                <small class="form-text text-muted">Để trống nếu không giới hạn</small>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-4 mb-3 form-check">
+                                {{ form.is_paid }}
+                                <label class="form-check-label">{{ form.is_paid.label }}</label>
+                                {% if form.is_paid.errors %}
+                                <div class="text-danger small">{{ form.is_paid.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3 form-check">
+                                {{ form.requires_approval }}
+                                <label class="form-check-label">{{ form.requires_approval.label }}</label>
+                                {% if form.requires_approval.errors %}
+                                <div class="text-danger small">{{ form.requires_approval.errors }}</div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3 form-check">
+                                {{ form.is_active }}
+                                <label class="form-check-label">{{ form.is_active.label }}</label>
+                                {% if form.is_active.errors %}
+                                <div class="text-danger small">{{ form.is_active.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{% url 'hr:leave_type_list' %}" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Hủy
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Color picker preview
+        $('#id_color').on('change', function() {
+            $(this).css('background-color', $(this).val());
+        });
+        
+        // Set initial color
+        $('#id_color').css('background-color', $('#id_color').val());
+    });
+</script>
+{% endblock %}

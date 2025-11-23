@@ -1,0 +1,474 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Báo cáo sinh nhật nhân viên{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+    }
+    .birthday-card {
+        transition: transform 0.2s;
+    }
+    .birthday-card:hover {
+        transform: scale(1.05);
+    }
+    .birthday-today {
+        border: 3px solid #e74a3b;
+        box-shadow: 0 0 20px rgba(231, 74, 59, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <div>
+            <h1 class="h3 mb-0">Sinh nhật nhân viên</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'hr:dashboard' %}">HR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:reports' %}">Báo cáo</a></li>
+                    <li class="breadcrumb-item active">Sinh nhật</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportToExcel()">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print"></i> In danh sách
+            </button>
+            <a href="{% url 'hr:reports' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Filter -->
+    <div class="card shadow mb-4 no-print">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label">Tháng</label>
+                    <select name="month" class="form-select">
+                        {% for m in months %}
+                        <option value="{{ m.value }}" {% if m.value == selected_month %}selected{% endif %}>
+                            {{ m.label }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Phòng ban</label>
+                    <select name="department" class="form-select">
+                        <option value="">Tất cả</option>
+                        {% for dept in departments %}
+                        <option value="{{ dept.id }}" {% if request.GET.department == dept.id|stringformat:"s" %}selected{% endif %}>
+                            {{ dept.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i> Lọc
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-danger">{{ today_birthdays }}</h1>
+                    <p class="mb-0"><i class="fas fa-gift"></i> Hôm nay</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-warning">{{ this_week_birthdays }}</h1>
+                    <p class="mb-0"><i class="fas fa-calendar-week"></i> Tuần này</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-primary">{{ this_month_birthdays }}</h1>
+                    <p class="mb-0"><i class="fas fa-calendar-alt"></i> Tháng này</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-success">{{ next_month_birthdays }}</h1>
+                    <p class="mb-0"><i class="fas fa-calendar-plus"></i> Tháng sau</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Today's Birthdays -->
+    {% if birthdays_today %}
+    <div class="card shadow mb-4 birthday-today">
+        <div class="card-header bg-danger text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-birthday-cake"></i> Sinh nhật hôm nay ({{ birthdays_today.count }})
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for employee in birthdays_today %}
+                <div class="col-md-4 mb-3">
+                    <div class="card birthday-card shadow-sm">
+                        <div class="card-body text-center">
+                            {% if employee.avatar %}
+                                <img src="{{ employee.avatar.url }}" class="rounded-circle mb-3" 
+                                     width="100" height="100" style="object-fit: cover;" 
+                                     alt="{{ employee.full_name }}">
+                            {% else %}
+                                <div class="rounded-circle bg-danger text-white d-flex align-items-center justify-content-center mx-auto mb-3" 
+                                     style="width: 100px; height: 100px; font-size: 40px;">
+                                    {{ employee.full_name|first|upper }}
+                                </div>
+                            {% endif %}
+                            <h5 class="mb-1">{{ employee.full_name }}</h5>
+                            <p class="text-muted mb-2">{{ employee.employee_code }}</p>
+                            <p class="mb-2">
+                                <span class="badge bg-primary">{{ employee.department.name }}</span>
+                                <span class="badge bg-info">{{ employee.position.name }}</span>
+                            </p>
+                            <p class="text-danger mb-2">
+                                <i class="fas fa-birthday-cake"></i> 
+                                {{ employee.date_of_birth|date:"d/m/Y" }}
+                                <strong>({{ employee.age }} tuổi)</strong>
+                            </p>
+                            <div class="btn-group no-print">
+                                <a href="mailto:{{ employee.work_email|default:employee.personal_email }}" 
+                                   class="btn btn-sm btn-outline-primary" title="Gửi email">
+                                    <i class="fas fa-envelope"></i>
+                                </a>
+                                <a href="tel:{{ employee.phone }}" 
+                                   class="btn btn-sm btn-outline-success" title="Gọi điện">
+                                    <i class="fas fa-phone"></i>
+                                </a>
+                                <a href="{% url 'hr:employee_detail' employee.id %}" 
+                                   class="btn btn-sm btn-outline-info" title="Xem chi tiết">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- This Week's Birthdays -->
+    {% if birthdays_this_week %}
+    <div class="card shadow mb-4">
+        <div class="card-header bg-warning">
+            <h5 class="mb-0">
+                <i class="fas fa-calendar-week"></i> Sinh nhật tuần này ({{ birthdays_this_week.count }})
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Phòng ban</th>
+                            <th>Chức vụ</th>
+                            <th>Ngày sinh</th>
+                            <th>Tuổi</th>
+                            <th>Liên hệ</th>
+                            <th class="no-print">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in birthdays_this_week %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if employee.avatar %}
+                                        <img src="{{ employee.avatar.url }}" class="rounded-circle me-2" 
+                                             width="40" height="40" style="object-fit: cover;" 
+                                             alt="{{ employee.full_name }}">
+                                    {% else %}
+                                        <div class="rounded-circle bg-warning text-white d-flex align-items-center justify-content-center me-2" 
+                                             style="width: 40px; height: 40px;">
+                                            {{ employee.full_name|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ employee.full_name }}</strong><br>
+                                        <small class="text-muted">{{ employee.employee_code }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ employee.department.name }}</td>
+                            <td>{{ employee.position.name }}</td>
+                            <td>
+                                <i class="fas fa-birthday-cake text-warning"></i> 
+                                {{ employee.date_of_birth|date:"d/m/Y" }}
+                            </td>
+                            <td><span class="badge bg-info">{{ employee.age }} tuổi</span></td>
+                            <td>
+                                <small>
+                                    <i class="fas fa-envelope"></i> {{ employee.work_email|default:employee.personal_email }}<br>
+                                    <i class="fas fa-phone"></i> {{ employee.phone }}
+                                </small>
+                            </td>
+                            <td class="no-print">
+                                <a href="{% url 'hr:employee_detail' employee.id %}" 
+                                   class="btn btn-sm btn-info">
+                                    <i class="fas fa-eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- This Month's Birthdays -->
+    <div class="card shadow mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-calendar-alt"></i> Sinh nhật tháng {{ selected_month }} ({{ birthdays_this_month.count }})
+            </h5>
+        </div>
+        <div class="card-body">
+            {% if birthdays_this_month %}
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>STT</th>
+                            <th>Ngày</th>
+                            <th>Nhân viên</th>
+                            <th>Phòng ban</th>
+                            <th>Chức vụ</th>
+                            <th>Tuổi</th>
+                            <th>Email</th>
+                            <th>Điện thoại</th>
+                            <th class="no-print">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in birthdays_this_month %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td>
+                                <strong>{{ employee.date_of_birth|date:"d/m" }}</strong>
+                            </td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    {% if employee.avatar %}
+                                        <img src="{{ employee.avatar.url }}" class="rounded-circle me-2" 
+                                             width="32" height="32" style="object-fit: cover;" 
+                                             alt="{{ employee.full_name }}">
+                                    {% else %}
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" 
+                                             style="width: 32px; height: 32px; font-size: 14px;">
+                                            {{ employee.full_name|first|upper }}
+                                        </div>
+                                    {% endif %}
+                                    <div>
+                                        <strong>{{ employee.full_name }}</strong><br>
+                                        <small class="text-muted">{{ employee.employee_code }}</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>{{ employee.department.name }}</td>
+                            <td>{{ employee.position.name }}</td>
+                            <td><span class="badge bg-info">{{ employee.age }} tuổi</span></td>
+                            <td><small>{{ employee.work_email|default:employee.personal_email }}</small></td>
+                            <td><small>{{ employee.phone }}</small></td>
+                            <td class="no-print">
+                                <div class="btn-group btn-group-sm">
+                                    <a href="mailto:{{ employee.work_email|default:employee.personal_email }}" 
+                                       class="btn btn-outline-primary" title="Email">
+                                        <i class="fas fa-envelope"></i>
+                                    </a>
+                                    <a href="{% url 'hr:employee_detail' employee.id %}" 
+                                       class="btn btn-outline-info" title="Chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center text-muted py-5">
+                <i class="fas fa-birthday-cake fa-3x mb-3"></i>
+                <p>Không có sinh nhật nào trong tháng này</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Next Month's Birthdays -->
+    {% if birthdays_next_month %}
+    <div class="card shadow mb-4">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-calendar-plus"></i> Sinh nhật tháng sau ({{ birthdays_next_month.count }})
+            </h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead>
+                        <tr>
+                            <th>Ngày</th>
+                            <th>Nhân viên</th>
+                            <th>Phòng ban</th>
+                            <th>Tuổi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for employee in birthdays_next_month %}
+                        <tr>
+                            <td><strong>{{ employee.date_of_birth|date:"d/m" }}</strong></td>
+                            <td>{{ employee.full_name }} ({{ employee.employee_code }})</td>
+                            <td>{{ employee.department.name }}</td>
+                            <td><span class="badge bg-info">{{ employee.age }} tuổi</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Birthday Statistics by Month -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-chart-bar"></i> Thống kê sinh nhật theo tháng
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="chart-container" style="position: relative; height: 300px;">
+                <canvas id="birthdayChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Birthday Reminder Settings -->
+{% comment %}     <div class="card shadow mb-4 no-print">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0">
+                <i class="fas fa-bell"></i> Cài đặt nhắc nhở
+            </h5>
+        </div>
+        <div class="card-body">
+            <form method="post" action="{% url 'hr:birthday_reminder_settings' %}">
+                {% csrf_token %}
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="emailReminder" name="email_reminder" checked>
+                            <label class="form-check-label" for="emailReminder">
+                                Gửi email nhắc nhở sinh nhật
+                            </label>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" id="dashboardNotification" name="dashboard_notification" checked>
+                            <label class="form-check-label" for="dashboardNotification">
+                                Hiển thị thông báo trên dashboard
+                            </label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Nhắc trước (ngày)</label>
+                            <select name="reminder_days" class="form-select">
+                                <option value="0">Vào ngày sinh nhật</option>
+                                <option value="1" selected>1 ngày trước</option>
+                                <option value="3">3 ngày trước</option>
+                                <option value="7">7 ngày trước</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save"></i> Lưu cài đặt
+                </button>
+            </form>
+        </div>
+    </div>
+</div> {% endcomment %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Birthday Chart
+const birthdayCtx = document.getElementById('birthdayChart').getContext('2d');
+new Chart(birthdayCtx, {
+    type: 'bar',
+    data: {
+        labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
+        datasets: [{
+            label: 'Số sinh nhật',
+            data: {{ monthly_birthday_data|safe }},
+            backgroundColor: '#4e73df',
+            borderColor: '#2e59d9',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        },
+        plugins: {
+            legend: {
+                display: false
+            }
+        }
+    }
+});
+
+function exportToExcel() {
+    alert('Chức năng xuất Excel đang được phát triển');
+}
+
+// Auto send birthday wishes
+function sendBirthdayWish(employeeId) {
+    if (confirm('Gửi lời chúc mừng sinh nhật đến nhân viên này?')) {
+        // Implementation for sending birthday wishes
+        alert('Đã gửi lời chúc mừng sinh nhật!');
+    }
+}
+</script>
+{% endblock %}
+

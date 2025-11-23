@@ -1,0 +1,63 @@
+{% load static %}
+
+<li class="category-item level-{{ category.level }}">
+    <div class="d-flex align-items-center">
+        {% if category.children.all %}
+        <a href="#" class="toggle-children">
+            <i class="fas fa-minus-square"></i>
+        </a>
+        {% else %}
+        <span style="width: 18px; display: inline-block;"></span>
+        {% endif %}
+        
+        <span class="category-code">{{ category.code }}</span>
+        <span class="category-name">{{ category.name }}</span>
+        
+        <span class="badge badge-info category-badge">
+            Cấp {{ category.level }}
+        </span>
+        
+        {% if category.children.all %}
+        <span class="badge badge-secondary category-badge">
+            {{ category.children.count }} danh mục con
+        </span>
+        {% endif %}
+        
+        <div class="ml-auto">
+            <a href="{% url 'wp:category_detail' category.pk %}" 
+               class="btn btn-sm btn-info" 
+               title="Chi tiết">
+                <i class="fas fa-eye"></i>
+            </a>
+            {% if perms.wp.change_workcategory %}
+            <a href="{% url 'wp:category_update' category.pk %}" 
+               class="btn btn-sm btn-warning" 
+               title="Sửa">
+                <i class="fas fa-edit"></i>
+            </a>
+            {% endif %}
+            {% if perms.wp.delete_workcategory %}
+            <a href="{% url 'wp:category_delete' category.pk %}" 
+               class="btn btn-sm btn-danger" 
+               title="Xóa"
+               onclick="return confirm('Bạn có chắc chắn muốn xóa danh mục này?')">
+                <i class="fas fa-trash"></i>
+            </a>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% if category.description %}
+    <div class="text-muted small mt-2">
+        <i class="fas fa-info-circle"></i> {{ category.description }}
+    </div>
+    {% endif %}
+    
+    {% if category.children.all %}
+    <ul>
+        {% for child in category.children.all %}
+            {% include 'wp/categories/_tree_item.html' with category=child %}
+        {% endfor %}
+    </ul>
+    {% endif %}
+</li>

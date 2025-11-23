@@ -1,0 +1,350 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Phê duyệt đơn nghỉ phép{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-check-circle"></i> Phê duyệt đơn nghỉ phép
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Employee & Leave Info -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">Thông tin nhân viên</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="d-flex align-items-center mb-3">
+                                        {% if leave_request.employee.avatar %}
+                                            <img src="{{ leave_request.employee.avatar.url }}" 
+                                                 class="rounded-circle me-3" width="60" height="60" 
+                                                 style="object-fit: cover;" alt="{{ leave_request.employee.full_name }}">
+                                        {% else %}
+                                            <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-3" 
+                                                 style="width: 60px; height: 60px; font-size: 24px;">
+                                                {{ leave_request.employee.full_name|first|upper }}
+                                            </div>
+                                        {% endif %}
+                                        <div>
+                                            <h5 class="mb-0">{{ leave_request.employee.full_name }}</h5>
+                                            <small class="text-muted">{{ leave_request.employee.employee_code }}</small>
+                                        </div>
+                                    </div>
+                                    <table class="table table-sm table-borderless mb-0">
+                                        <tr>
+                                            <th width="40%">Phòng ban:</th>
+                                            <td>{{ leave_request.employee.department.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Chức vụ:</th>
+                                            <td>{{ leave_request.employee.position.name }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Email:</th>
+                                            <td>{{ leave_request.employee.work_email|default:leave_request.employee.personal_email }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Điện thoại:</th>
+                                            <td>{{ leave_request.employee.phone }}</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="card">
+                                <div class="card-header">
+                                    <h6 class="mb-0">Thông tin nghỉ phép</h6>
+                                </div>
+                                <div class="card-body">
+                                    <table class="table table-sm table-borderless mb-0">
+                                        <tr>
+                                            <th width="40%">Loại nghỉ phép:</th>
+                                            <td>
+                                                <span class="badge bg-info">{{ leave_request.get_leave_type_display }}</span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Từ ngày:</th>
+                                            <td>
+                                                <i class="fas fa-calendar text-primary"></i> 
+                                                {{ leave_request.start_date|date:"d/m/Y" }}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Đến ngày:</th>
+                                            <td>
+                                                <i class="fas fa-calendar text-primary"></i> 
+                                                {{ leave_request.end_date|date:"d/m/Y" }}
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Số ngày nghỉ:</th>
+                                            <td>
+                                                <span class="badge bg-warning text-dark">
+                                                    {{ leave_request.total_days }} ngày
+                                                </span>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <th>Ngày tạo đơn:</th>
+                                            <td>{{ leave_request.created_at|date:"d/m/Y H:i" }}</td>
+                                        </tr>
+                                        <tr>
+                                            <th>Trạng thái:</th>
+                                            <td>
+                                                <span class="badge bg-warning">Chờ duyệt</span>
+                                            </td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Leave Reason -->
+                    {% if leave_request.reason %}
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Lý do nghỉ phép</h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="mb-0">{{ leave_request.reason|linebreaks }}</p>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Leave Balance -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Số ngày phép còn lại</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row text-center">
+                                <div class="col-md-3">
+                                    <div class="border rounded p-3">
+                                        <h3 class="text-primary mb-0">{{ leave_balance.annual_leave_total }}</h3>
+                                        <small class="text-muted">Tổng phép năm</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="border rounded p-3">
+                                        <h3 class="text-success mb-0">{{ leave_balance.annual_leave_remaining }}</h3>
+                                        <small class="text-muted">Phép năm còn lại</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="border rounded p-3">
+                                        <h3 class="text-warning mb-0">{{ leave_balance.annual_leave_used }}</h3>
+                                        <small class="text-muted">Phép năm đã dùng</small>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="border rounded p-3">
+                                        <h3 class="text-info mb-0">{{ leave_balance.sick_leave_used }}</h3>
+                                        <small class="text-muted">Phép ốm đã dùng</small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            {% if leave_request.leave_type == 'annual' and leave_request.total_days > leave_balance.annual_leave_remaining %}
+                            <div class="alert alert-danger mt-3 mb-0">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>Cảnh báo:</strong> Số ngày nghỉ phép yêu cầu ({{ leave_request.total_days }} ngày) vượt quá số ngày phép còn lại ({{ leave_balance.annual_leave_remaining }} ngày)!
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Recent Leave History -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <h6 class="mb-0">Lịch sử nghỉ phép gần đây</h6>
+                        </div>
+                        <div class="card-body">
+                            {% if recent_leaves %}
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Loại</th>
+                                            <th>Từ ngày</th>
+                                            <th>Đến ngày</th>
+                                            <th>Số ngày</th>
+                                            <th>Trạng thái</th>
+                                            <th>Người duyệt</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for leave in recent_leaves %}
+                                        <tr>
+                                            <td><span class="badge bg-info">{{ leave.get_leave_type_display }}</span></td>
+                                            <td>{{ leave.start_date|date:"d/m/Y" }}</td>
+                                            <td>{{ leave.end_date|date:"d/m/Y" }}</td>
+                                            <td>{{ leave.total_days }}</td>
+                                            <td>
+                                                {% if leave.status == 'approved' %}
+                                                    <span class="badge bg-success">Đã duyệt</span>
+                                                {% elif leave.status == 'rejected' %}
+                                                    <span class="badge bg-danger">Từ chối</span>
+                                                {% elif leave.status == 'cancelled' %}
+                                                    <span class="badge bg-secondary">Đã hủy</span>
+                                                {% else %}
+                                                    <span class="badge bg-warning">Chờ duyệt</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ leave.approver.get_full_name|default:"-" }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted text-center mb-0">Chưa có lịch sử nghỉ phép</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Approval Actions -->
+                    <div class="card">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">Quyết định phê duyệt</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- Approve Form -->
+                                <div class="col-md-6">
+                                    <div class="card border-success h-100">
+                                        <div class="card-header bg-success text-white">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-check-circle"></i> Phê duyệt
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form method="post" action="{% url 'hr:leave_request_approve' leave_request.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="approve">
+                                                
+                                                <div class="mb-3">
+                                                    <label class="form-label">Ghi chú (không bắt buộc)</label>
+                                                    <textarea name="note" class="form-control" rows="3" 
+                                                              placeholder="Nhập ghi chú nếu cần..."></textarea>
+                                                </div>
+
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" 
+                                                           id="confirmApprove" required>
+                                                    <label class="form-check-label" for="confirmApprove">
+                                                        Tôi xác nhận phê duyệt đơn nghỉ phép này
+                                                    </label>
+                                                </div>
+
+                                                <button type="submit" class="btn btn-success w-100" id="approveBtn" disabled>
+                                                    <i class="fas fa-check-circle"></i> Phê duyệt đơn
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Reject Form -->
+                                <div class="col-md-6">
+                                    <div class="card border-danger h-100">
+                                        <div class="card-header bg-danger text-white">
+                                            <h6 class="mb-0">
+                                                <i class="fas fa-times-circle"></i> Từ chối
+                                            </h6>
+                                        </div>
+                                        <div class="card-body">
+                                            <form method="post" action="{% url 'hr:leave_request_approve' leave_request.id %}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="reject">
+                                                
+                                                <div class="mb-3">
+                                                    <label class="form-label">
+                                                        Lý do từ chối <span class="text-danger">*</span>
+                                                    </label>
+                                                    <textarea name="reject_reason" class="form-control" rows="3" 
+                                                              placeholder="Nhập lý do từ chối..." required></textarea>
+                                                    <small class="form-text text-muted">
+                                                        Vui lòng nêu rõ lý do để nhân viên hiểu
+                                                    </small>
+                                                </div>
+
+                                                <div class="form-check mb-3">
+                                                    <input class="form-check-input" type="checkbox" 
+                                                           id="confirmReject" required>
+                                                    <label class="form-check-label" for="confirmReject">
+                                                        Tôi xác nhận từ chối đơn nghỉ phép này
+                                                    </label>
+                                                </div>
+
+                                                <button type="submit" class="btn btn-danger w-100" id="rejectBtn" disabled>
+                                                    <i class="fas fa-times-circle"></i> Từ chối đơn
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="text-center mt-3">
+                                <a href="{% url 'hr:leave_request_list' %}" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left"></i> Quay lại danh sách
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Approve button
+    const confirmApprove = document.getElementById('confirmApprove');
+    const approveBtn = document.getElementById('approveBtn');
+    
+    confirmApprove.addEventListener('change', function() {
+        approveBtn.disabled = !this.checked;
+    });
+    
+    // Reject button
+    const confirmReject = document.getElementById('confirmReject');
+    const rejectBtn = document.getElementById('rejectBtn');
+    
+    confirmReject.addEventListener('change', function() {
+        rejectBtn.disabled = !this.checked;
+    });
+    
+    // Confirm before submit
+    document.querySelectorAll('form').forEach(form => {
+        form.addEventListener('submit', function(e) {
+            const action = this.querySelector('input[name="action"]').value;
+            let message = '';
+            
+            if (action === 'approve') {
+                message = 'Bạn có chắc chắn muốn PHÊ DUYỆT đơn nghỉ phép này không?';
+            } else if (action === 'reject') {
+                message = 'Bạn có chắc chắn muốn TỪ CHỐI đơn nghỉ phép này không?';
+            }
+            
+            if (!confirm(message)) {
+                e.preventDefault();
+            }
+        });
+    });
+});
+</script>
+{% endblock %}

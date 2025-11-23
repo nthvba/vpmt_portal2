@@ -1,0 +1,417 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ employee.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Thông tin nhân viên</h1>
+        <div>
+            <a href="{% url 'hr:employee_list' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+            {% if perms.hr.change_employee %}
+            <a href="{% url 'hr:employee_edit' employee.pk %}" class="btn btn-warning">
+                <i class="fas fa-edit"></i> Sửa
+            </a>
+            {% endif %}
+            {% if perms.hr.delete_employee %}
+            <a href="{% url 'hr:employee_delete' employee.pk %}" class="btn btn-danger">
+                <i class="fas fa-trash"></i> Xóa
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="row">
+        <!-- Left Column - Personal Info -->
+        <div class="col-lg-4 mb-4">
+            <div class="card shadow mb-4">
+                <div class="card-body text-center">
+                    {% if employee.avatar %}
+                    <img src="{{ employee.avatar.url }}" class="employee-avatar mb-3" alt="{{ employee.full_name }}">
+                    {% else %}
+                    <div class="employee-avatar bg-primary text-white d-flex align-items-center justify-content-center mx-auto mb-3" 
+                         style="font-size: 3rem;">
+                        {{ employee.full_name|first }}
+                    </div>
+                    {% endif %}
+                    
+                    <h4 class="mb-1">{{ employee.full_name }}</h4>
+                    <p class="text-muted mb-2">{{ employee.position.name }}</p>
+                    <p class="text-muted mb-3">{{ employee.department.name }}</p>
+                    
+                    {% if employee.is_active %}
+                        <span class="badge bg-success">Đang làm việc</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Đã nghỉ việc</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card shadow mb-4">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Thông tin cơ bản</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th width="40%">Mã NV:</th>
+                            <td>{{ employee.employee_code }}</td>
+                        </tr>
+                        <tr>
+                            <th>Giới tính:</th>
+                            <td>{{ employee.get_gender_display }}</td>
+                        </tr>
+                        <tr>
+                            <th>Ngày sinh:</th>
+                            <td>
+                                {{ employee.date_of_birth|date:"d/m/Y" }}
+                                <small class="text-muted">({{ employee.get_age }} tuổi)</small>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Điện thoại:</th>
+                            <td>
+                                <a href="tel:{{ employee.phone }}">{{ employee.phone }}</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>Email:</th>
+                            <td>
+                                <a href="mailto:{{ employee.personal_email }}">{{ employee.personal_email }}</a>
+                            </td>
+                        </tr>
+                        <tr>
+                            <th>CMND/CCCD:</th>
+                            <td>{{ employee.id_number|default:"-" }}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card shadow">
+                <div class="card-header">
+                    <h6 class="m-0 font-weight-bold text-primary">Thông tin công việc</h6>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <th width="40%">Ngày vào:</th>
+                            <td>{{ employee.join_date|date:"d/m/Y" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Thâm niên:</th>
+                            <td>{{ employee.get_working_years }} năm</td>
+                        </tr>
+                        <tr>
+                            <th>Loại HĐ:</th>
+                            <td>{{ employee.contract_type|default:"-" }}</td>
+                        </tr>
+                        <tr>
+                            <th>Lương CB:</th>
+                            <td>{{ employee.basic_salary|floatformat:0 }} VNĐ</td>
+                        </tr>
+                        {% comment %} <tr>
+                            <th>Phép còn lại:</th>
+                            <td>
+                                <span class="badge bg-info">{{ employee.get_remaining_leave_days }} ngày</span>
+                            </td>
+                        </tr> {% endcomment %}
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column - Details -->
+        <div class="col-lg-8 mb-4">
+            <!-- Tabs -->
+            <ul class="nav nav-tabs mb-3" id="employeeTab" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="info-tab" data-bs-toggle="tab" 
+                            data-bs-target="#info" type="button" role="tab">
+                        <i class="fas fa-info-circle"></i> Thông tin chi tiết
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="leave-tab" data-bs-toggle="tab" 
+                            data-bs-target="#leave" type="button" role="tab">
+                        <i class="fas fa-calendar-times"></i> Nghỉ phép
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="documents-tab" data-bs-toggle="tab" 
+                            data-bs-target="#documents" type="button" role="tab">
+                        <i class="fas fa-file-alt"></i> Tài liệu
+                    </button>
+                </li>
+            </ul>
+
+            <div class="tab-content" id="employeeTabContent">
+                <!-- Info Tab -->
+                <div class="tab-pane fade show active" id="info" role="tabpanel">
+                    <div class="card shadow mb-4">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Thông tin cá nhân</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p><strong>Nơi sinh:</strong> {{ employee.place_of_birth|default:"-" }}</p>
+                                    <p><strong>Quốc tịch:</strong> {{ employee.nationality|default:"-" }}</p>
+                                    <p><strong>Dân tộc:</strong> {{ employee.ethnicity|default:"-" }}</p>
+                                    <p><strong>Tôn giáo:</strong> {{ employee.religion|default:"-" }}</p>
+                                    <p><strong>Tình trạng hôn nhân:</strong> {{ employee.get_marital_status_display|default:"-" }}</p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p><strong>Ngày cấp CMND:</strong> {{ employee.id_issue_date|date:"d/m/Y"|default:"-" }}</p>
+                                    <p><strong>Nơi cấp:</strong> {{ employee.id_issue_place|default:"-" }}</p>
+                                    <p><strong>Địa chỉ thường trú:</strong> {{ employee.permanent_address|default:"-" }}</p>
+                                    <p><strong>Địa chỉ hiện tại:</strong> {{ employee.current_address|default:"-" }}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card shadow mb-4">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Liên hệ khẩn cấp</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Họ tên:</strong> {{ employee.emergency_contact_name|default:"-" }}</p>
+                            <p><strong>Điện thoại:</strong> {{ employee.emergency_contact_phone|default:"-" }}</p>
+                            <p><strong>Quan hệ:</strong> {{ employee.emergency_contact_relationship|default:"-" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="card shadow mb-4">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Học vấn & Kỹ năng</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Trình độ học vấn:</strong> {{ employee.education_level|default:"-" }}</p>
+                            <p><strong>Chuyên ngành:</strong> {{ employee.major|default:"-" }}</p>
+                            <p><strong>Bằng cấp:</strong> {{ employee.degree|default:"-" }}</p>
+                            <p><strong>Kỹ năng:</strong> {{ employee.skills|default:"-" }}</p>
+                            <p><strong>Chứng chỉ:</strong> {{ employee.certifications|default:"-" }}</p>
+                        </div>
+                    </div>
+
+                    <div class="card shadow">
+                        <div class="card-header">
+                            <h6 class="m-0 font-weight-bold text-primary">Thông tin ngân hàng</h6>
+                        </div>
+                        <div class="card-body">
+                            <p><strong>Số tài khoản:</strong> {{ employee.bank_account|default:"-" }}</p>
+                            <p><strong>Ngân hàng:</strong> {{ employee.bank_name|default:"-" }}</p>
+                            <p><strong>Chi nhánh:</strong> {{ employee.bank_branch|default:"-" }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Leave Tab -->
+                <div class="tab-pane fade" id="leave" role="tabpanel">
+                    <div class="card shadow mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 font-weight-bold text-primary">Lịch sử nghỉ phép</h6>
+                            {% if perms.hr.add_leaverequest %}
+                            <a href="{% url 'hr:leave_request_create' %}?employee={{ employee.pk }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus"></i> Tạo đơn mới
+                            </a>
+                            {% endif %}
+                        </div>
+                        <div class="card-body">
+                            {% if leave_requests %}
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Loại nghỉ phép</th>
+                                                <th>Từ ngày</th>
+                                                <th>Đến ngày</th>
+                                                <th>Số ngày</th>
+                                                <th>Lý do</th>
+                                                <th>Trạng thái</th>
+                                                <th>Thao tác</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            {% for leave in leave_requests %}
+                                            <tr>
+                                                <td>
+                                                    <span class="badge" style="background-color: {{ leave.leave_type.color }}">
+                                                        {{ leave.leave_type.name }}
+                                                    </span>
+                                                </td>
+                                                <td>{{ leave.start_date|date:"d/m/Y" }}</td>
+                                                <td>{{ leave.end_date|date:"d/m/Y" }}</td>
+                                                <td>{{ leave.total_days }}</td>
+                                                <td>{{ leave.reason|truncatewords:10 }}</td>
+                                                <td>
+                                                    {% if leave.status == 'pending' %}
+                                                        <span class="badge bg-warning">Chờ duyệt</span>
+                                                    {% elif leave.status == 'approved' %}
+                                                        <span class="badge bg-success">Đã duyệt</span>
+                                                    {% elif leave.status == 'rejected' %}
+                                                        <span class="badge bg-danger">Từ chối</span>
+                                                    {% else %}
+                                                        <span class="badge bg-secondary">Đã hủy</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    <a href="{% url 'hr:leave_request_detail' leave.pk %}" 
+                                                       class="btn btn-sm btn-info">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                </td>
+                                            </tr>
+                                            {% endfor %}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center mb-0">Chưa có đơn xin nghỉ phép</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Leave Statistics -->
+                    <div class="row">
+                        <div class="col-md-6 mb-4">
+                            <div class="card shadow">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold text-primary">Thống kê nghỉ phép năm nay</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Đã sử dụng</span>
+                                            <span class="font-weight-bold">{{ employee.get_used_leave_days }} ngày</span>
+                                        </div>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-success" role="progressbar" 
+                                                 style="width: {{ employee.get_leave_usage_percentage }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>Còn lại</span>
+                                            <span class="font-weight-bold">{{ employee.get_remaining_leave_days }} ngày</span>
+                                        </div>
+                                        <div class="progress">
+                                            <div class="progress-bar bg-info" role="progressbar" 
+                                                 style="width: {{ employee.get_remaining_leave_percentage }}%">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <hr>
+                                    <div class="d-flex justify-content-between">
+                                        <span>Tổng phép năm</span>
+                                        <span class="font-weight-bold">{{ employee.annual_leave_days }} ngày</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6 mb-4">
+                            <div class="card shadow">
+                                <div class="card-header">
+                                    <h6 class="m-0 font-weight-bold text-primary">Theo loại nghỉ phép</h6>
+                                </div>
+                                <div class="card-body">
+                                    {% for leave_type, days in employee.get_leave_by_type.items %}
+                                    <div class="mb-3">
+                                        <div class="d-flex justify-content-between mb-1">
+                                            <span>{{ leave_type }}</span>
+                                            <span class="font-weight-bold">{{ days }} ngày</span>
+                                        </div>
+                                        <div class="progress">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 style="width: {{ days|floatformat:0 }}%; background-color: {{ leave_type.color }}">
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% empty %}
+                                    <p class="text-muted text-center mb-0">Chưa có dữ liệu</p>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Documents Tab -->
+                <div class="tab-pane fade" id="documents" role="tabpanel">
+                    <div class="card shadow">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h6 class="m-0 font-weight-bold text-primary">Tài liệu nhân viên</h6>
+                            <a href="{% url 'hr:employee_documents' employee.pk %}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus"></i> Thêm tài liệu
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            {% if documents %}
+                                <div class="list-group">
+                                    {% for doc in documents %}
+                                    <div class="list-group-item document-item">
+                                        <div class="d-flex align-items-center">
+                                            <div class="document-icon me-3">
+                                                {% if doc.file.name|slice:"-4:" == ".pdf" %}
+                                                    <i class="fas fa-file-pdf text-danger"></i>
+                                                {% elif doc.file.name|slice:"-4:" in ".jpg.png.gif" %}
+                                                    <i class="fas fa-file-image text-primary"></i>
+                                                {% elif doc.file.name|slice:"-4:" in ".doc.docx" %}
+                                                    <i class="fas fa-file-word text-info"></i>
+                                                {% elif doc.file.name|slice:"-4:" in ".xls.xlsx" %}
+                                                    <i class="fas fa-file-excel text-success"></i>
+                                                {% else %}
+                                                    <i class="fas fa-file text-secondary"></i>
+                                                {% endif %}
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <h6 class="mb-1">{{ doc.title }}</h6>
+                                                <p class="text-muted mb-0 small">
+                                                    <i class="fas fa-calendar"></i> {{ doc.created_at|date:"d/m/Y H:i" }}
+                                                    {% if doc.description %}
+                                                    <br>{{ doc.description }}
+                                                    {% endif %}
+                                                </p>
+                                            </div>
+                                            <div>
+                                                <a href="{{ doc.file.url }}" class="btn btn-sm btn-primary" 
+                                                   target="_blank" download>
+                                                    <i class="fas fa-download"></i>
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="text-muted text-center mb-0">Chưa có tài liệu</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Initialize Bootstrap tabs
+    var triggerTabList = [].slice.call(document.querySelectorAll('#employeeTab button'))
+    triggerTabList.forEach(function (triggerEl) {
+        var tabTrigger = new bootstrap.Tab(triggerEl)
+        triggerEl.addEventListener('click', function (event) {
+            event.preventDefault()
+            tabTrigger.show()
+        })
+    });
+</script>
+{% endblock %}
+

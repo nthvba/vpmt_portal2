@@ -1,0 +1,269 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Báo cáo theo Kỳ{% endblock %}
+
+{% block extra_css %}
+<style>
+    .period-card {
+        border-left: 4px solid;
+        transition: transform 0.2s;
+        cursor: pointer;
+    }
+    .period-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+    .period-card.month { border-left-color: #007bff; }
+    .period-card.quarter { border-left-color: #28a745; }
+    .period-card.year { border-left-color: #ffc107; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-calendar-alt"></i> Báo cáo theo Kỳ</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item active">Báo cáo theo Kỳ</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filter Form -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-2">
+                            <label class="form-label">Năm:</label>
+                            <select name="year" class="form-control">
+                                {% for y in years %}
+                                <option value="{{ y }}" {% if selected_year == y|stringformat:"s" %}selected{% endif %}>{{ y }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">Loại kỳ:</label>
+                            <select name="period_type" class="form-control" id="periodType">
+                                <option value="month" {% if period_type == 'month' %}selected{% endif %}>Tháng</option>
+                                <option value="quarter" {% if period_type == 'quarter' %}selected{% endif %}>Quý</option>
+                                <option value="year" {% if period_type == 'year' %}selected{% endif %}>Năm</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2" id="monthField">
+                            <label class="form-label">Tháng:</label>
+                            <select name="month" class="form-control">
+                                <option value="">Tất cả</option>
+                                {% for m in "123456789101112"|make_list %}
+                                <option value="{{ m }}" {% if selected_month == m %}selected{% endif %}>Tháng {{ m }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-2" id="quarterField" style="display:none;">
+                            <label class="form-label">Quý:</label>
+                            <select name="quarter" class="form-control">
+                                <option value="">Tất cả</option>
+                                <option value="1" {% if selected_quarter == '1' %}selected{% endif %}>Quý 1</option>
+                                <option value="2" {% if selected_quarter == '2' %}selected{% endif %}>Quý 2</option>
+                                <option value="3" {% if selected_quarter == '3' %}selected{% endif %}>Quý 3</option>
+                                <option value="4" {% if selected_quarter == '4' %}selected{% endif %}>Quý 4</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary w-100">
+                                <i class="fas fa-filter"></i> Lọc
+                            </button>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="button" class="btn btn-success w-100" onclick="exportReport()">
+                                <i class="fas fa-file-excel"></i> Xuất Excel
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Period Statistics -->
+    <div class="row mb-4">
+        {% for period in period_stats %}
+        <div class="col-md-4 mb-3">
+            <div class="card period-card {{ period.period_type }}">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        {% if period.period_type == 'month' %}
+                            <i class="fas fa-calendar"></i> Tháng {{ period.month }}/{{ period.year }}
+                        {% elif period.period_type == 'quarter' %}
+                            <i class="fas fa-calendar-week"></i> Quý {{ period.quarter }}/{{ period.year }}
+                        {% else %}
+                            <i class="fas fa-calendar-alt"></i> Năm {{ period.year }}
+                        {% endif %}
+                    </h5>
+                    <hr>
+                    <div class="row">
+                        <div class="col-6">
+                            <p class="mb-2"><strong>Chương trình:</strong></p>
+                            <h4 class="text-primary">{{ period.total_programs }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <p class="mb-2"><strong>Công việc:</strong></p>
+                            <h4 class="text-success">{{ period.total_tasks }}</h4>
+                        </div>
+                    </div>
+                    <hr>
+                    <div class="mb-2">
+                        <strong>Hoàn thành:</strong>
+                        <span class="badge bg-success float-end">{{ period.completed_tasks }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <strong>Đang thực hiện:</strong>
+                        <span class="badge bg-info float-end">{{ period.in_progress_tasks }}</span>
+                    </div>
+                    <div class="mb-3">
+                        <strong>Quá hạn:</strong>
+                        <span class="badge bg-danger float-end">{{ period.overdue_tasks }}</span>
+                    </div>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar bg-success" role="progressbar" 
+                             style="width: {{ period.completion_rate }}%"
+                             aria-valuenow="{{ period.completion_rate }}" 
+                             aria-valuemin="0" aria-valuemax="100">
+                            {{ period.completion_rate }}%
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="col-12">
+            <div class="alert alert-info text-center">
+                <i class="fas fa-info-circle"></i> Không có dữ liệu cho kỳ được chọn
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Detailed Programs -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> Chi tiết chương trình công tác</h5>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>STT</th>
+                                    <th>Mã CT</th>
+                                    <th>Tên chương trình</th>
+                                    <th>Phòng ban</th>
+                                    <th>Kỳ</th>
+                                    <th>Số CV</th>
+                                    <th>Hoàn thành</th>
+                                    <th>Trạng thái</th>
+                                    <th>Thao tác</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for program in programs %}
+                                <tr>
+                                    <td>{{ forloop.counter }}</td>
+                                    <td><strong>{{ program.code }}</strong></td>
+                                    <td>{{ program.name }}</td>
+                                    <td>{{ program.department.name }}</td>
+                                    <td>
+                                        {% if program.period_type == 'month' %}
+                                            Tháng {{ program.month }}/{{ program.year }}
+                                        {% elif program.period_type == 'quarter' %}
+                                            Quý {{ program.quarter }}/{{ program.year }}
+                                        {% else %}
+                                            Năm {{ program.year }}
+                                        {% endif %}
+                                    </td>
+                                    <td><span class="badge bg-info">{{ program.get_total_tasks }}</span></td>
+                                    <td>
+                                        <div class="progress" style="height: 20px;">
+                                            <div class="progress-bar bg-success" role="progressbar" 
+                                                 style="width: {{ program.get_completion_rate }}%">
+                                                {{ program.get_completion_rate }}%
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ program.status|get_status_badge }}</td>
+                                    <td>
+                                        <a href="{% url 'wp:program_detail' program.pk %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="9" class="text-center text-muted">Không có dữ liệu</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('periodType').addEventListener('change', function() {
+    const monthField = document.getElementById('monthField');
+    const quarterField = document.getElementById('quarterField');
+    
+    if (this.value === 'month') {
+        monthField.style.display = 'block';
+        quarterField.style.display = 'none';
+    } else if (this.value === 'quarter') {
+        monthField.style.display = 'none';
+        quarterField.style.display = 'block';
+    } else {
+        monthField.style.display = 'none';
+        quarterField.style.display = 'none';
+    }
+});
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const periodType = document.getElementById('periodType').value;
+    const monthField = document.getElementById('monthField');
+    const quarterField = document.getElementById('quarterField');
+    
+    if (periodType === 'month') {
+        monthField.style.display = 'block';
+        quarterField.style.display = 'none';
+    } else if (periodType === 'quarter') {
+        monthField.style.display = 'none';
+        quarterField.style.display = 'block';
+    } else {
+        monthField.style.display = 'none';
+        quarterField.style.display = 'none';
+    }
+});
+
+function exportReport() {
+    const params = new URLSearchParams(window.location.search);
+    params.set('export', 'excel');
+    window.location.href = '{% url "wp:report_period" %}?' + params.toString();
+}
+</script>
+{% endblock %}

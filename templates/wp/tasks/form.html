@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-tasks"></i> {{ title }}</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:program_detail' program.pk %}">{{ program.code }}</a></li>
+                    <li class="breadcrumb-item active">{{ title }}</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-10 offset-md-1">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Chương trình: {{ program.name }}</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post" id="taskForm">
+                        {% csrf_token %}
+                        
+                        {% if form.non_field_errors %}
+                        <div class="alert alert-danger">
+                            {{ form.non_field_errors }}
+                        </div>
+                        {% endif %}
+
+                        <div class="mb-3">
+                            <label for="{{ form.work_category.id_for_label }}" class="form-label">
+                                Danh mục công việc <span class="text-danger">*</span>
+                            </label>
+                            {{ form.work_category }}
+                            {% if form.work_category.errors %}
+                            <div class="text-danger">{{ form.work_category.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.content.id_for_label }}" class="form-label">
+                                Nội dung công việc <span class="text-danger">*</span>
+                            </label>
+                            {{ form.content }}
+                            {% if form.content.errors %}
+                            <div class="text-danger">{{ form.content.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.director.id_for_label }}" class="form-label">
+                                    Người chỉ đạo
+                                </label>
+                                {{ form.director }}
+                                {% if form.director.errors %}
+                                <div class="text-danger">{{ form.director.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.assignee.id_for_label }}" class="form-label">
+                                    Người thực hiện <span class="text-danger">*</span>
+                                </label>
+                                {{ form.assignee }}
+                                {% if form.assignee.errors %}
+                                <div class="text-danger">{{ form.assignee.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.deadline.id_for_label }}" class="form-label">
+                                    Thời gian hoàn thành <span class="text-danger">*</span>
+                                </label>
+                                {{ form.deadline }}
+                                {% if form.deadline.errors %}
+                                <div class="text-danger">{{ form.deadline.errors }}</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.order.id_for_label }}" class="form-label">
+                                    Thứ tự
+                                </label>
+                                {{ form.order }}
+                                {% if form.order.errors %}
+                                <div class="text-danger">{{ form.order.errors }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.notes.id_for_label }}" class="form-label">
+                                Ghi chú
+                            </label>
+                            {{ form.notes }}
+                            {% if form.notes.errors %}
+                            <div class="text-danger">{{ form.notes.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{% url 'wp:program_detail' program.pk %}" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Lưu
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('taskForm').addEventListener('submit', function(e) {
+    const category = document.getElementById('{{ form.work_category.id_for_label }}').value;
+    const content = document.getElementById('{{ form.content.id_for_label }}').value;
+    const assignee = document.getElementById('{{ form.assignee.id_for_label }}').value;
+    const deadline = document.getElementById('{{ form.deadline.id_for_label }}').value;
+    
+    if (!category || !content || !assignee || !deadline) {
+        e.preventDefault();
+        alert('Vui lòng điền đầy đủ thông tin bắt buộc!');
+        return false;
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Từ chối đơn nghỉ phép{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="card-title mb-0">Từ chối đơn nghỉ phép</h5>
+                </div>
+                <div class="card-body">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <div class="alert alert-warning">
+                            <h6>Thông tin đơn nghỉ phép:</h6>
+                            <ul class="mb-0">
+                                <li><strong>Nhân viên:</strong> {{ leave_request.employee.get_full_name }}</li>
+                                <li><strong>Loại nghỉ:</strong> {{ leave_request.get_leave_type_display }}</li>
+                                <li><strong>Từ ngày:</strong> {{ leave_request.start_date|date:"d/m/Y" }}</li>
+                                <li><strong>Đến ngày:</strong> {{ leave_request.end_date|date:"d/m/Y" }}</li>
+                                <li><strong>Số ngày:</strong> {{ leave_request.get_total_days }} ngày</li>
+                                <li><strong>Lý do:</strong> {{ leave_request.reason }}</li>
+                            </ul>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="approval_notes" class="form-label">Lý do từ chối <span class="text-danger">*</span></label>
+                            <textarea class="form-control" id="approval_notes" name="approval_notes" rows="3" placeholder="Nhập lý do từ chối..." required></textarea>
+                            <small class="text-muted">Vui lòng nêu rõ lý do để nhân viên hiểu rõ</small>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'hr:leave_request_detail' leave_request.pk %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left"></i> Quay lại
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="bi bi-x-circle"></i> Xác nhận từ chối
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

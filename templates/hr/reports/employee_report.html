@@ -1,0 +1,460 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Báo cáo nhân sự{% endblock %}
+
+{% block extra_css %}
+<style>
+    @media print {
+        .no-print {
+            display: none !important;
+        }
+        .card {
+            page-break-inside: avoid;
+        }
+    }
+    .chart-container {
+        position: relative;
+        height: 300px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 no-print">
+        <div>
+            <h1 class="h3 mb-0">Báo cáo nhân sự</h1>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a href="{% url 'hr:dashboard' %}">HR</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'hr:reports' %}">Báo cáo</a></li>
+                    <li class="breadcrumb-item active">Báo cáo nhân sự</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <button class="btn btn-success" onclick="exportToExcel()">
+                <i class="fas fa-file-excel"></i> Xuất Excel
+            </button>
+            <button class="btn btn-primary" onclick="window.print()">
+                <i class="fas fa-print"></i> In báo cáo
+            </button>
+            <a href="{% url 'hr:reports' %}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </a>
+        </div>
+    </div>
+
+    <!-- Report Header -->
+    <div class="card shadow mb-4">
+        <div class="card-body text-center">
+            <h2 class="mb-2">BÁO CÁO TỔNG QUAN NHÂN SỰ</h2>
+            <p class="text-muted mb-0">Ngày báo cáo: {{ report_date|date:"d/m/Y" }}</p>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-primary">{{ total_employees }}</h1>
+                    <p class="mb-0">Tổng nhân viên</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-success">{{ active_employees }}</h1>
+                    <p class="mb-0">Đang làm việc</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-warning">{{ on_leave_employees }}</h1>
+                    <p class="mb-0">Đang nghỉ phép</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow text-center">
+                <div class="card-body">
+                    <h1 class="text-danger">{{ resigned_employees }}</h1>
+                    <p class="mb-0">Đã nghỉ việc</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-pie"></i> Phân bố theo phòng ban
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="departmentChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-chart-bar"></i> Phân bố theo chức vụ
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="positionChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Details -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-building"></i> Chi tiết theo phòng ban
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="departmentTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>STT</th>
+                            <th>Phòng ban</th>
+                            <th class="text-center">Tổng số</th>
+                            <th class="text-center">Đang làm việc</th>
+                            <th class="text-center">Nghỉ phép</th>
+                            <th class="text-center">Đã nghỉ việc</th>
+                            <th class="text-center">Tỷ lệ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for dept in department_details %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ dept.name }}</strong></td>
+                            <td class="text-center">{{ dept.total }}</td>
+                            <td class="text-center"><span class="badge bg-success">{{ dept.active }}</span></td>
+                            <td class="text-center"><span class="badge bg-warning">{{ dept.on_leave }}</span></td>
+                            <td class="text-center"><span class="badge bg-danger">{{ dept.resigned }}</span></td>
+                            <td class="text-center">{{ dept.percentage }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="2">Tổng cộng</th>
+                            <th class="text-center">{{ total_employees }}</th>
+                            <th class="text-center">{{ active_employees }}</th>
+                            <th class="text-center">{{ on_leave_employees }}</th>
+                            <th class="text-center">{{ resigned_employees }}</th>
+                            <th class="text-center">100%</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Position Details -->
+    <div class="card shadow mb-4">
+        <div class="card-header py-3">
+            <h6 class="m-0 font-weight-bold text-primary">
+                <i class="fas fa-user-tie"></i> Chi tiết theo chức vụ
+            </h6>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered" id="positionTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>STT</th>
+                            <th>Chức vụ</th>
+                            <th class="text-center">Cấp độ</th>
+                            <th class="text-center">Số lượng</th>
+                            <th class="text-center">Tỷ lệ</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for pos in position_details %}
+                        <tr>
+                            <td>{{ forloop.counter }}</td>
+                            <td><strong>{{ pos.name }}</strong></td>
+                            <td class="text-center"><span class="badge bg-info">{{ pos.level }}</span></td>
+                            <td class="text-center">{{ pos.count }}</td>
+                            <td class="text-center">{{ pos.percentage }}%</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                            <th colspan="3">Tổng cộng</th>
+                            <th class="text-center">{{ total_employees }}</th>
+                            <th class="text-center">100%</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gender & Age Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow mb-4">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">Thống kê theo giới tính</h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container" style="position: relative; height: 250px;">
+                        <canvas id="genderChart"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fas fa-male text-primary"></i> Nam</span>
+                            <strong>{{ male_count }} ({{ male_percentage }}%)</strong>
+                        </div>
+                        <div class="d-flex justify-content-between mb-2">
+                            <span><i class="fas fa-female text-danger"></i> Nữ</span>
+                            <strong>{{ female_count }} ({{ female_percentage }}%)</strong>
+                        </div>
+                        {% if other_count > 0 %}
+                        <div class="d-flex justify-content-between">
+                            <span><i class="fas fa-user text-secondary"></i> Khác</span>
+                            <strong>{{ other_count }} ({{ other_percentage }}%)</strong>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-primary">
+                        <i class="fas fa-birthday-cake"></i> Thống kê theo độ tuổi
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div class="chart-container">
+                        <canvas id="ageChart"></canvas>
+                    </div>
+                    <div class="mt-3">
+                        <table class="table table-sm table-borderless mb-0">
+                            {% for age_group in age_statistics %}
+                            <tr>
+                                <td><strong>{{ age_group.range }}</strong></td>
+                                <td class="text-end">{{ age_group.count }} người ({{ age_group.percentage }}%)</td>
+                            </tr>
+                            {% endfor %}
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Employees & Resignations -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-success">
+                        <i class="fas fa-user-plus"></i> Nhân viên mới (3 tháng gần đây)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if new_employees %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Mã NV</th>
+                                    <th>Họ tên</th>
+                                    <th>Phòng ban</th>
+                                    <th>Ngày vào</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emp in new_employees %}
+                                <tr>
+                                    <td>{{ emp.employee_code }}</td>
+                                    <td>{{ emp.full_name }}</td>
+                                    <td>{{ emp.department.name }}</td>
+                                    <td>{{ emp.join_date|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Không có nhân viên mới</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header py-3">
+                    <h6 class="m-0 font-weight-bold text-danger">
+                        <i class="fas fa-user-minus"></i> Nhân viên nghỉ việc (3 tháng gần đây)
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if resigned_list %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Mã NV</th>
+                                    <th>Họ tên</th>
+                                    <th>Phòng ban</th>
+                                    <th>Ngày nghỉ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for emp in resigned_list %}
+                                <tr>
+                                    <td>{{ emp.employee_code }}</td>
+                                    <td>{{ emp.full_name }}</td>
+                                    <td>{{ emp.department.name }}</td>
+                                    <td>{{ emp.resignation_date|date:"d/m/Y" }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <p class="text-muted text-center mb-0">Không có nhân viên nghỉ việc</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<script>
+// Department Chart
+const departmentCtx = document.getElementById('departmentChart').getContext('2d');
+new Chart(departmentCtx, {
+    type: 'pie',
+    data: {
+        labels: {{ department_labels|safe }},
+        datasets: [{
+            data: {{ department_data|safe }},
+            backgroundColor: [
+                '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+                '#858796', '#5a5c69', '#2e59d9', '#17a673', '#2c9faf'
+            ]
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Position Chart
+const positionCtx = document.getElementById('positionChart').getContext('2d');
+new Chart(positionCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ position_labels|safe }},
+        datasets: [{
+            label: 'Số lượng',
+            data: {{ position_data|safe }},
+            backgroundColor: '#1cc88a'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+// Gender Chart
+const genderCtx = document.getElementById('genderChart').getContext('2d');
+new Chart(genderCtx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Nam', 'Nữ'{% if other_count > 0 %}, 'Khác'{% endif %}],
+        datasets: [{
+            data: [{{ male_count }}, {{ female_count }}{% if other_count > 0 %}, {{ other_count }}{% endif %}],
+            backgroundColor: ['#4e73df', '#e74a3b'{% if other_count > 0 %}, '#858796'{% endif %}],
+            borderWidth: 2,
+            borderColor: '#fff'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+            legend: {
+                position: 'bottom'
+            }
+        }
+    }
+});
+
+// Age Chart
+const ageCtx = document.getElementById('ageChart').getContext('2d');
+new Chart(ageCtx, {
+    type: 'bar',
+    data: {
+        labels: {{ age_labels|safe }},
+        datasets: [{
+            label: 'Số lượng',
+            data: {{ age_data|safe }},
+            backgroundColor: '#36b9cc'
+        }]
+    },
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    stepSize: 1
+                }
+            }
+        }
+    }
+});
+
+// Export to Excel
+function exportToExcel() {
+    alert('Chức năng xuất Excel đang được phát triển');
+}
+</script>
+{% endblock %}

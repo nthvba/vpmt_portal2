@@ -1,0 +1,220 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load wp_tags %}
+
+{% block title %}Cây Danh mục Công việc{% endblock %}
+
+{% block extra_css %}
+<style>
+    .category-tree {
+        padding: 20px;
+    }
+    .category-item {
+        padding: 8px;
+        margin: 5px 0;
+        border-left: 3px solid #007bff;
+        background: #f8f9fa;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    .category-item:hover {
+        background: #e9ecef;
+        transform: translateX(5px);
+    }
+    .category-item.level-0 {
+        border-left-color: #007bff;
+        font-weight: bold;
+        font-size: 1.1em;
+    }
+    .category-item.level-1 {
+        border-left-color: #17a2b8;
+        margin-left: 30px;
+    }
+    .category-item.level-2 {
+        border-left-color: #6c757d;
+        margin-left: 60px;
+        font-size: 0.95em;
+    }
+    .category-item i {
+        margin-right: 8px;
+        color: #ffc107;
+    }
+    .expand-btn {
+        cursor: pointer;
+        margin-right: 5px;
+    }
+    .children {
+        display: none;
+    }
+    .children.show {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2><i class="fas fa-sitemap"></i> Cây Danh mục Công việc</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Trang chủ</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:dashboard' %}">Chương trình Công tác</a></li>
+                    <li class="breadcrumb-item"><a href="{% url 'wp:category_list' %}">Danh mục Công việc</a></li>
+                    <li class="breadcrumb-item active">Cây Danh mục</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <button class="btn btn-primary" onclick="expandAll()">
+                <i class="fas fa-expand"></i> Mở rộng tất cả
+            </button>
+            <button class="btn btn-secondary" onclick="collapseAll()">
+                <i class="fas fa-compress"></i> Thu gọn tất cả
+            </button>
+        </div>
+        <div class="col-md-6 text-end">
+            <a href="{% url 'wp:category_list' %}" class="btn btn-info">
+                <i class="fas fa-list"></i> Xem dạng danh sách
+            </a>
+            {% if perms.wp.add_workcategory %}
+            <a href="{% url 'wp:category_create' %}" class="btn btn-success">
+                <i class="fas fa-plus"></i> Thêm danh mục
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="category-tree">
+                {% for category in categories %}
+                <div class="category-node">
+                    <div class="category-item level-0" data-id="{{ category.id }}">
+                        {% if category.children.all %}
+                        <span class="expand-btn" onclick="toggleChildren({{ category.id }})">
+                            <i class="fas fa-plus-square" id="icon-{{ category.id }}"></i>
+                        </span>
+                        {% else %}
+                        <span style="margin-right: 20px;"></span>
+                        {% endif %}
+                        <i class="fas fa-folder"></i>
+                        <strong>{{ category.code }}</strong> - {{ category.name }}
+                        <span class="badge bg-primary ms-2">Cấp 1</span>
+                        <div class="btn-group btn-group-sm float-end" role="group">
+                            <a href="{% url 'wp:category_detail' category.pk %}" class="btn btn-sm btn-info">
+                                <i class="fas fa-eye"></i>
+                            </a>
+                            {% if perms.wp.change_workcategory %}
+                            <a href="{% url 'wp:category_edit' category.pk %}" class="btn btn-sm btn-warning">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    {% if category.children.all %}
+                    <div class="children" id="children-{{ category.id }}">
+                        {% for child in category.children.all %}
+                        <div class="category-node">
+                            <div class="category-item level-1" data-id="{{ child.id }}">
+                                {% if child.children.all %}
+                                <span class="expand-btn" onclick="toggleChildren({{ child.id }})">
+                                    <i class="fas fa-plus-square" id="icon-{{ child.id }}"></i>
+                                </span>
+                                {% else %}
+                                <span style="margin-right: 20px;"></span>
+                                {% endif %}
+                                <i class="fas fa-folder"></i>
+                                <strong>{{ child.code }}</strong> - {{ child.name }}
+                                <span class="badge bg-info ms-2">Cấp 2</span>
+                                <div class="btn-group btn-group-sm float-end" role="group">
+                                    <a href="{% url 'wp:category_detail' child.pk %}" class="btn btn-sm btn-info">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if perms.wp.change_workcategory %}
+                                    <a href="{% url 'wp:category_edit' child.pk %}" class="btn btn-sm btn-warning">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            
+                            {% if child.children.all %}
+                            <div class="children" id="children-{{ child.id }}">
+                                {% for grandchild in child.children.all %}
+                                <div class="category-item level-2" data-id="{{ grandchild.id }}">
+                                    <span style="margin-right: 20px;"></span>
+                                    <i class="fas fa-file"></i>
+                                    <strong>{{ grandchild.code }}</strong> - {{ grandchild.name }}
+                                    <span class="badge bg-secondary ms-2">Cấp 3</span>
+                                    <div class="btn-group btn-group-sm float-end" role="group">
+                                        <a href="{% url 'wp:category_detail' grandchild.pk %}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        {% if perms.wp.change_workcategory %}
+                                        <a href="{% url 'wp:category_edit' grandchild.pk %}" class="btn btn-sm btn-warning">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% empty %}
+                <p class="text-center text-muted">Chưa có danh mục công việc</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleChildren(id) {
+    const children = document.getElementById('children-' + id);
+    const icon = document.getElementById('icon-' + id);
+    
+    if (children.classList.contains('show')) {
+        children.classList.remove('show');
+        icon.classList.remove('fa-minus-square');
+        icon.classList.add('fa-plus-square');
+    } else {
+        children.classList.add('show');
+        icon.classList.remove('fa-plus-square');
+        icon.classList.add('fa-minus-square');
+    }
+}
+
+function expandAll() {
+    document.querySelectorAll('.children').forEach(el => {
+        el.classList.add('show');
+    });
+    document.querySelectorAll('.expand-btn i').forEach(icon => {
+        icon.classList.remove('fa-plus-square');
+        icon.classList.add('fa-minus-square');
+    });
+}
+
+function collapseAll() {
+    document.querySelectorAll('.children').forEach(el => {
+        el.classList.remove('show');
+    });
+    document.querySelectorAll('.expand-btn i').forEach(icon => {
+        icon.classList.remove('fa-minus-square');
+        icon.classList.add('fa-plus-square');
+    });
+}
+</script>
+{% endblock %}

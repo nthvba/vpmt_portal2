@@ -1,0 +1,266 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Danh sách đơn xin nghỉ phép{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Danh sách đơn xin nghỉ phép</h1>
+        {% if perms.hr.add_leaverequest %}
+        <a href="{% url 'hr:leave_request_create' %}" class="btn btn-primary">
+            <i class="fas fa-plus"></i> Tạo đơn mới
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Search & Filter -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <input type="text" name="search" class="form-control" 
+                           placeholder="Tìm theo nhân viên..." value="{{ search }}">
+                </div>
+                <div class="col-md-2">
+                    <select name="leave_type" class="form-select">
+                        <option value="">Tất cả loại</option>
+                        {% for lt in leave_types %}
+                        <option value="{{ lt.id }}" {% if leave_type == lt.id|stringformat:"s" %}selected{% endif %}>
+                            {{ lt.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select name="status" class="form-select">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="pending" {% if status == 'pending' %}selected{% endif %}>Chờ duyệt</option>
+                        <option value="approved" {% if status == 'approved' %}selected{% endif %}>Đã duyệt</option>
+                        <option value="rejected" {% if status == 'rejected' %}selected{% endif %}>Từ chối</option>
+                        <option value="cancelled" {% if status == 'cancelled' %}selected{% endif %}>Đã hủy</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="start_date" class="form-control" 
+                           placeholder="Từ ngày" value="{{ start_date }}">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="end_date" class="form-control" 
+                           placeholder="Đến ngày" value="{{ end_date }}">
+                </div>
+                <div class="col-md-1">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics -->
+    <div class="row mb-4">
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-warning shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">
+                                Chờ duyệt
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ pending_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-clock fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-success shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
+                                Đã duyệt
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ approved_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-check-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-danger shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
+                                Từ chối
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ rejected_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-times-circle fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-secondary shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
+                                Đã hủy
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">{{ cancelled_count }}</div>
+                        </div>
+                        <div class="col-auto">
+                            <i class="fas fa-ban fa-2x text-gray-300"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Leave Request List -->
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Nhân viên</th>
+                            <th>Loại nghỉ phép</th>
+                            <th>Từ ngày</th>
+                            <th>Đến ngày</th>
+                            <th>Số ngày</th>
+                            <th>Lý do</th>
+                            <th>Trạng thái</th>
+                            <th>Người duyệt</th>
+                            <th>Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in page_obj %}
+                        <tr>
+                            <td>
+                                <a href="{% url 'hr:employee_detail' leave.employee.pk %}">
+                                    {{ leave.employee.full_name }}
+                                </a>
+                                <br>
+                                <small class="text-muted">{{ leave.employee.department.name }}</small>
+                            </td>
+                            <td>
+                                <span class="badge" style="background-color: {{ leave.leave_type.color }}">
+                                    {{ leave.leave_type.name }}
+                                </span>
+                            </td>
+                            <td>{{ leave.start_date|date:"d/m/Y" }}</td>
+                            <td>{{ leave.end_date|date:"d/m/Y" }}</td>
+                            <td>
+                                <span class="badge bg-info">{{ leave.total_days }}</span>
+                            </td>
+                            <td>{{ leave.reason|truncatewords:10 }}</td>
+                            <td>
+                                {% if leave.status == 'pending' %}
+                                    <span class="badge bg-warning">Chờ duyệt</span>
+                                {% elif leave.status == 'approved' %}
+                                    <span class="badge bg-success">Đã duyệt</span>
+                                {% elif leave.status == 'rejected' %}
+                                    <span class="badge bg-danger">Từ chối</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Đã hủy</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if leave.approved_by %}
+                                    {{ leave.approved_by.get_full_name }}
+                                    <br>
+                                    <small class="text-muted">{{ leave.approved_at|date:"d/m/Y H:i" }}</small>
+                                {% else %}
+                                    <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{% url 'hr:leave_request_detail' leave.pk %}" 
+                                       class="btn btn-info" title="Chi tiết">
+                                        <i class="fas fa-eye"></i>
+                                    </a>
+                                    {% if leave.status == 'pending' and perms.hr.change_leaverequest %}
+                                    <a href="{% url 'hr:leave_request_edit' leave.pk %}" 
+                                       class="btn btn-warning" title="Sửa">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    {% endif %}
+                                    {% if leave.status == 'pending' and perms.hr.delete_leaverequest %}
+                                    <a href="{% url 'hr:leave_request_delete' leave.pk %}" 
+                                       class="btn btn-danger" title="Xóa">
+                                        <i class="fas fa-trash"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center text-muted">Không có dữ liệu</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{{ request.GET.urlencode }}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{{ request.GET.urlencode }}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{{ request.GET.urlencode }}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{{ request.GET.urlencode }}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
