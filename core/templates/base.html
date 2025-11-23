@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    
+    <!-- Custom CSS -->
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/custom.css' %}">
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    {% if user.is_authenticated %}
+    <!-- Top Header (full width) -->
+    <header class="bg-sidebar text-white border-bottom">
+        <div class="container-fluid py-2">
+            <div class="d-flex align-items-center justify-content-between">
+                <div class="d-flex align-items-center">
+                    {% comment %} <div class="me-3 d-flex align-items-center justify-content-center" style="width:72px;height:72px;background-color:#fff;border-radius:6px;">
+                        <i class="bi bi-bookmark-fill" style="color:#AD0041;font-size:28px;"></i>
+                    </div> {% endcomment %}
+                    <div class="img-fluid" style="width:72px;height:72px;background-color:#fff;border-radius:6px; margin-right: 10px;">
+                        <img src="{% static 'img/logo.png' %}" alt="Logo" class="img-fluid" style="width:100%;height:100%;object-fit:contain;">
+                    </div>
+                    <div>
+                        <div class="text-uppercase" style="font-size: 1.4em; font-weight: 400; font-family: serif; letter-spacing: 1px;"> Hệ thống Văn phòng điện tử</div>
+                        <div class="fw-bold text-uppercase small" style="font-size: 1.4em; font-weight: 400; font-family: serif; letter-spacing: 1px;">{{ SITE_DESCRIPTION }}</div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <div class="text-end me-3">
+                        <div class="fw-bold">{{ user.get_full_name|default:user.username }}</div>
+                        <div class="small">{{ user.profile.department|default:"" }}</div>
+                    </div>
+                    <div class="me-3">
+                        {% if user.profile.avatar %}
+                        <img src="{{ user.profile.avatar.url }}" class="rounded-circle" width="40" height="40" alt="Avatar">
+                        {% else %}
+                        <i class="bi bi-person-circle fs-2"></i>
+                        {% endif %}
+                    </div>
+                    <a href="{% url 'logout' %}" class="btn btn-outline-light btn-sm"><i class="bi bi-box-arrow-right"></i></a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Top Toolbar (full width) -->
+    <div class="bg-light border-bottom">
+        <div class="container-fluid">
+            <div class="d-flex align-items-center">
+                <ul class="nav">
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="{% url 'dashboard' %}"><i class="bi bi-house-door-fill me-1"></i>Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="{% url 'hr:employee_list' %}"><i class="bi bi-people-fill me-1"></i>Danh bạ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="{% url 'user_detail' user.id %}"><i class="bi bi-person-badge-fill me-1"></i>Thông tin cá nhân</a>
+                    </li>
+                    {% comment %} <li class="nav-item">
+                        <a class="nav-link text-dark" href="#"><i class="bi bi-plug-fill me-1"></i>Bộ cài plugin</a>
+                    </li> {% endcomment %}
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="#"><i class="bi bi-journal-text me-1"></i>Hướng dẫn sử dụng</a>
+                    </li>
+                    {% comment %} <li class="nav-item">
+                        <a class="nav-link text-dark" href="{% url 'wp:program_create' %}"><i class="bi bi-file-earmark-plus-fill me-1"></i>Tạo văn bản</a>
+                    </li> {% endcomment %}
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="#"><i class="bi bi-envelope-fill me-1"></i>Gửi email</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Layout: Sidebar below header/toolbar -->
+    <div class="d-flex" id="wrapper">
+        <!-- Sidebar -->
+        <div class="bg-sidebar text-white" id="sidebar-wrapper">
+            <div class="list-group list-group-flush">
+                {% for item in menu_items %}
+                    {% if item.children.all or item.filtered_children %}
+                        <a href="#{{ item.title|slugify }}" class="list-group-item list-group-item-action bg-sidebar text-white" data-bs-toggle="collapse">
+                            <i class="{{ item.icon }} me-2"></i>{{ item.title }}
+                            <i class="bi bi-chevron-down float-end"></i>
+                        </a>
+                        <div class="collapse" id="{{ item.title|slugify }}">
+                            <div class="list-group list-group-flush">
+                                {% for child in item.filtered_children %}
+                                <a href="{{ child.url }}" class="list-group-item list-group-item-action bg-sidebar text-white ps-4">
+                                    <i class="{{ child.icon }} me-2"></i>{{ child.title }}
+                                </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    {% else %}
+                        <a href="{{ item.url }}" class="list-group-item list-group-item-action bg-sidebar text-white">
+                            <i class="{{ item.icon }} me-2"></i>{{ item.title }}
+                        </a>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        
+        <!-- Page Content -->
+        <div id="page-content-wrapper">
+            <div class="container-fluid p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                    {% endfor %}
+                {% endif %}
+                {% block breadcrumb %}{% endblock %}
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Content for non-authenticated users -->
+    {% block login_content %}{% endblock %}
+    {% endif %}
+    
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <!-- Custom JS -->
+    <script src="{% static 'js/custom.js' %}"></script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

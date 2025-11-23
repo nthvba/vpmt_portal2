@@ -1,0 +1,229 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Nhật ký hệ thống{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="h3 mb-0">Nhật ký hệ thống</h1>
+    </div>
+
+    <!-- Filters -->
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Người thực hiện</label>
+                    <input type="text" name="user" class="form-control" 
+                           value="{{ request.GET.user }}" placeholder="Tên người dùng">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Hành động</label>
+                    <select name="action" class="form-select">
+                        <option value="">Tất cả</option>
+                        <option value="create" {% if request.GET.action == 'create' %}selected{% endif %}>Tạo mới</option>
+                        <option value="update" {% if request.GET.action == 'update' %}selected{% endif %}>Cập nhật</option>
+                        <option value="delete" {% if request.GET.action == 'delete' %}selected{% endif %}>Xóa</option>
+                        <option value="approve" {% if request.GET.action == 'approve' %}selected{% endif %}>Phê duyệt</option>
+                        <option value="reject" {% if request.GET.action == 'reject' %}selected{% endif %}>Từ chối</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Model</label>
+                    <input type="text" name="model_name" class="form-control" 
+                           value="{{ request.GET.model_name }}" placeholder="Tên model">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Từ ngày</label>
+                    <input type="date" name="from_date" class="form-control" 
+                           value="{{ request.GET.from_date }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Đến ngày</label>
+                    <input type="date" name="to_date" class="form-control" 
+                           value="{{ request.GET.to_date }}">
+                </div>
+                <div class="col-md-1 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">
+                        <i class="fas fa-search"></i>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Audit Log List -->
+    <div class="card shadow">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Người thực hiện</th>
+                            <th>Hành động</th>
+                            <th>Model</th>
+                            <th>Đối tượng</th>
+                            <th>Mô tả</th>
+                            <th>IP</th>
+                            <th>Chi tiết</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in page_obj %}
+                        <tr>
+                            <td>{{ log.timestamp|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if log.user %}
+                                    <span class="badge bg-secondary">
+                                        {{ log.user.get_full_name|default:log.user.username }}
+                                    </span>
+                                {% else %}
+                                    <span class="text-muted">System</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if log.action == 'create' %}
+                                    <span class="badge bg-success">Tạo mới</span>
+                                {% elif log.action == 'update' %}
+                                    <span class="badge bg-warning text-dark">Cập nhật</span>
+                                {% elif log.action == 'delete' %}
+                                    <span class="badge bg-danger">Xóa</span>
+                                {% elif log.action == 'approve' %}
+                                    <span class="badge bg-info">Phê duyệt</span>
+                                {% elif log.action == 'reject' %}
+                                    <span class="badge bg-secondary">Từ chối</span>
+                                {% else %}
+                                    <span class="badge bg-primary">{{ log.get_action_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark">{{ log.model_name }}</span>
+                            </td>
+                            <td>{{ log.object_repr|truncatewords:5 }}</td>
+                            <td>{{ log.description|truncatewords:10|default:"-" }}</td>
+                            <td>
+                                <small class="text-muted">{{ log.ip_address|default:"-" }}</small>
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-info" 
+                                        data-bs-toggle="modal" 
+                                        data-bs-target="#logModal{{ log.id }}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </td>
+                        </tr>
+
+                        <!-- Modal for log details -->
+                        <div class="modal fade" id="logModal{{ log.id }}" tabindex="-1">
+                            <div class="modal-dialog modal-lg">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">Chi tiết nhật ký</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        <dl class="row">
+                                            <dt class="col-sm-3">Người thực hiện:</dt>
+                                            <dd class="col-sm-9">
+                                                {% if log.user %}
+                                                    {{ log.user.get_full_name|default:log.user.username }}
+                                                {% else %}
+                                                    System
+                                                {% endif %}
+                                            </dd>
+
+                                            <dt class="col-sm-3">Thời gian:</dt>
+                                            <dd class="col-sm-9">{{ log.timestamp }}</dd>
+
+                                            <dt class="col-sm-3">Hành động:</dt>
+                                            <dd class="col-sm-9">{{ log.get_action_display }}</dd>
+
+                                            <dt class="col-sm-3">Model:</dt>
+                                            <dd class="col-sm-9">{{ log.model_name }}</dd>
+
+                                            <dt class="col-sm-3">Đối tượng:</dt>
+                                            <dd class="col-sm-9">{{ log.object_repr }}</dd>
+
+                                            {% if log.description %}
+                                            <dt class="col-sm-3">Mô tả:</dt>
+                                            <dd class="col-sm-9">{{ log.description }}</dd>
+                                            {% endif %}
+
+                                            <dt class="col-sm-3">IP Address:</dt>
+                                            <dd class="col-sm-9">{{ log.ip_address|default:"-" }}</dd>
+
+                                            <dt class="col-sm-3">User Agent:</dt>
+                                            <dd class="col-sm-9">
+                                                <small class="text-muted">{{ log.user_agent|default:"-" }}</small>
+                                            </dd>
+
+                                            {% if log.changes %}
+                                            <dt class="col-sm-3">Thay đổi:</dt>
+                                            <dd class="col-sm-9">
+                                                <pre class="bg-light p-3 rounded">{{ log.changes|safe }}</pre>
+                                            </dd>
+                                            {% endif %}
+                                        </dl>
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Đóng</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                                Không có dữ liệu
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            {% if page_obj.has_other_pages %}
+            <nav aria-label="Page navigation" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-double-left"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-left"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Trang {{ page_obj.number }} / {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+
+                    {% if page_obj.has_next %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.next_page_number }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-right"></i>
+                        </a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}{% for key, value in request.GET.items %}{% if key != 'page' %}&{{ key }}={{ value }}{% endif %}{% endfor %}">
+                            <i class="fas fa-angle-double-right"></i>
+                        </a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

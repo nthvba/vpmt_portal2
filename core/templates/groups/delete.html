@@ -1,0 +1,61 @@
+{% extends 'base.html' %}
+
+{% block title %}Xóa nhóm - {{ SITE_NAME }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'group_list' %}">Nhóm</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'group_detail' group.id %}">{{ group.name }}</a></li>
+        <li class="breadcrumb-item active">Xóa</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-6 mx-auto">
+        <div class="card shadow border-danger">
+            <div class="card-header bg-danger text-white">
+                <h5 class="m-0"><i class="bi bi-exclamation-triangle-fill me-2"></i>Xác nhận xóa</h5>
+            </div>
+            <div class="card-body">
+                <p class="lead">Bạn có chắc chắn muốn xóa nhóm này?</p>
+                
+                <div class="alert alert-warning">
+                    <strong>Cảnh báo:</strong> Hành động này không thể hoàn tác!
+                </div>
+                
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6>Thông tin nhóm:</h6>
+                        <ul class="list-unstyled mb-0">
+                            <li><strong>Tên nhóm:</strong> {{ group.name }}</li>
+                            <li><strong>Số thành viên:</strong> {{ group.user_set.count }}</li>
+                            <li><strong>Số quyền:</strong> {{ group.permissions.count }}</li>
+                        </ul>
+                    </div>
+                </div>
+                
+                {% if group.user_set.count > 0 %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle-fill me-2"></i>
+                    Nhóm này có {{ group.user_set.count }} thành viên. Các thành viên sẽ không bị xóa nhưng sẽ mất quyền từ nhóm này.
+                </div>
+                {% endif %}
+                
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-trash-fill me-2"></i>Xác nhận xóa
+                    </button>
+                    <a href="{% url 'group_detail' group.id %}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle-fill me-2"></i>Hủy
+                    </a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

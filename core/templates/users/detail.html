@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ user_obj.username }} - {{ SITE_NAME }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'user_list' %}">Người dùng</a></li>
+        <li class="breadcrumb-item active">{{ user_obj.username }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-person-fill me-2"></i>{{ user_obj.username }}</h2>
+    </div>
+    <div class="col-md-6 text-end">
+        {% if perms.auth.change_user %}
+        <a href="{% url 'user_update' user_obj.id %}" class="btn btn-warning">
+            <i class="bi bi-pencil-fill me-2"></i>Chỉnh sửa
+        </a>
+        {% endif %}
+        {% if perms.auth.delete_user and user_obj != request.user %}
+        <a href="{% url 'user_delete' user_obj.id %}" class="btn btn-danger">
+            <i class="bi bi-trash-fill me-2"></i>Xóa
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- User Information -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow">
+            <div class="card-body text-center">
+                {% if user_obj.profile.avatar %}
+                <img src="{{ user_obj.profile.avatar.url }}" class="rounded-circle mb-3" width="150" height="150" alt="Avatar">
+                {% else %}
+                <i class="bi bi-person-circle text-muted" style="font-size: 150px;"></i>
+                {% endif %}
+                
+                <h4>{{ user_obj.get_full_name|default:user_obj.username }}</h4>
+                <p class="text-muted">{{ user_obj.profile.position|default:"N/A" }}</p>
+                
+                <div class="mb-3">
+                    {% if user_obj.is_active %}
+                    <span class="badge bg-success">Hoạt động</span>
+                    {% else %}
+                    <span class="badge bg-danger">Không hoạt động</span>
+                    {% endif %}
+                    
+                    {% if user_obj.is_staff %}
+                    <span class="badge bg-primary">Staff</span>
+                    {% endif %}
+                    
+                    {% if user_obj.is_superuser %}
+                    <span class="badge bg-danger">Superuser</span>
+                    {% endif %}
+                    
+                    {% if user_obj.profile.is_ad_user %}
+                    <span class="badge bg-info">AD User</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Groups -->
+        <div class="card shadow mt-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-collection-fill me-2"></i>Nhóm</h6>
+            </div>
+            <div class="card-body">
+                {% for group in user_obj.groups.all %}
+                <a href="{% url 'group_detail' group.id %}" class="badge bg-secondary text-decoration-none me-1 mb-1">
+                    {{ group.name }}
+                </a>
+                {% empty %}
+                <p class="text-muted mb-0">Chưa thuộc nhóm nào</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Details -->
+    <div class="col-lg-8 mb-4">
+        <!-- Basic Information -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-info-circle-fill me-2"></i>Thông tin cơ bản</h6>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Tên đăng nhập:</strong>
+                        <p>{{ user_obj.username }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Email:</strong>
+                        <p>{{ user_obj.email|default:"-" }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Họ:</strong>
+                        <p>{{ user_obj.first_name|default:"-" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Tên:</strong>
+                        <p>{{ user_obj.last_name|default:"-" }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Số điện thoại:</strong>
+                        <p>{{ user_obj.profile.phone|default:"-" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Phòng ban:</strong>
+                        <p>{{ user_obj.profile.department|default:"-" }}</p>
+                    </div>
+                </div>
+                
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <strong>Chức vụ:</strong>
+                        <p>{{ user_obj.profile.position|default:"-" }}</p>
+                    </div>
+                    <div class="col-md-6">
+                        <strong>Ngày tạo:</strong>
+                        <p>{{ user_obj.date_joined|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <strong>Đăng nhập lần cuối:</strong>
+                        <p>{{ user_obj.last_login|date:"d/m/Y H:i"|default:"-" }}</p>
+                    </div>
+                    {% if user_obj.profile.is_ad_user %}
+                    <div class="col-md-6">
+                        <strong>AD Username:</strong>
+                        <p>{{ user_obj.profile.ad_username }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <!-- Audit Logs -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-clock-history me-2"></i>Lịch sử hoạt động</h6>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Hành động</th>
+                                <th>Mô tả</th>
+                                <th>IP</th>
+                                <th>Thời gian</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in audit_logs %}
+                            <tr>
+                                <td>
+                                    <span class="badge bg-{{ log.action|lower }}">{{ log.get_action_display }}</span>
+                                </td>
+                                <td>{{ log.description|truncatewords:10 }}</td>
+                                <td>{{ log.ip_address }}</td>
+                                <td>{{ log.timestamp|date:"d/m/Y H:i" }}</td>
+                            </tr>
+                            {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center text-muted">Không có dữ liệu</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

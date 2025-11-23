@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ group.name }} - {{ SITE_NAME }}{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{% url 'dashboard' %}">Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'group_list' %}">Nhóm</a></li>
+        <li class="breadcrumb-item active">{{ group.name }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6">
+        <h2><i class="bi bi-collection-fill me-2"></i>{{ group.name }}</h2>
+    </div>
+    <div class="col-md-6 text-end">
+        {% if perms.auth.change_group %}
+        <a href="{% url 'group_update' group.id %}" class="btn btn-warning">
+            <i class="bi bi-pencil-fill me-2"></i>Chỉnh sửa
+        </a>
+        {% endif %}
+        {% if perms.auth.delete_group %}
+        <a href="{% url 'group_delete' group.id %}" class="btn btn-danger">
+            <i class="bi bi-trash-fill me-2"></i>Xóa
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="row">
+    <!-- Group Information -->
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-info-circle-fill me-2"></i>Thông tin nhóm</h6>
+            </div>
+            <div class="card-body">
+                <p><strong>Tên nhóm:</strong></p>
+                <p class="text-muted">{{ group.name }}</p>
+                
+                <p><strong>Số người dùng:</strong></p>
+                <p><span class="badge bg-primary">{{ group.user_set.count }} người dùng</span></p>
+                
+                <p><strong>Số quyền:</strong></p>
+                <p><span class="badge bg-info">{{ group.permissions.count }} quyền</span></p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Members and Permissions -->
+    <div class="col-lg-8 mb-4">
+        <!-- Members -->
+        <div class="card shadow mb-4">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-people-fill me-2"></i>Thành viên</h6>
+            </div>
+            <div class="card-body">
+                {% if group.user_set.all %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tên đăng nhập</th>
+                                <th>Họ tên</th>
+                                <th>Email</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for user in group.user_set.all %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'user_detail' user.id %}">{{ user.username }}</a>
+                                </td>
+                                <td>{{ user.get_full_name|default:"-" }}</td>
+                                <td>{{ user.email|default:"-" }}</td>
+                                <td>
+                                    {% if user.is_active %}
+                                    <span class="badge bg-success">Hoạt động</span>
+                                    {% else %}
+                                    <span class="badge bg-danger">Không hoạt động</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Nhóm chưa có thành viên nào</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Permissions -->
+        <div class="card shadow">
+            <div class="card-header">
+                <h6 class="m-0 font-weight-bold"><i class="bi bi-shield-lock-fill me-2"></i>Quyền</h6>
+            </div>
+            <div class="card-body">
+                {% if group.permissions.all %}
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover">
+                        <thead>
+                            <tr>
+                                <th>Tên quyền</th>
+                                <th>Codename</th>
+                                <th>Content Type</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% regroup group.permissions.all by content_type as permission_list %}
+                            {% for content_type in permission_list %}
+                            <tr class="table-active">
+                                <td colspan="3"><strong>{{ content_type.grouper }}</strong></td>
+                            </tr>
+                            {% for permission in content_type.list %}
+                            <tr>
+                                <td>{{ permission.name }}</td>
+                                <td><code>{{ permission.codename }}</code></td>
+                                <td>{{ permission.content_type.app_label }}</td>
+                            </tr>
+                            {% endfor %}
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="text-muted mb-0">Nhóm chưa có quyền nào</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
